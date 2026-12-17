@@ -4,6 +4,10 @@ In this examination assignment, you are supposed to build what we call a "Person
 
 [Demo - Personal Web Desktop](https://youtu.be/zHFjfoUWONY)
 
+![The finished desktop: a memory game in progress, a note open in the Notes app and the Settings window showing the background images, with the dock at the bottom](docs/screenshot.webp)
+
+This solution, live at [pwd.sundbergsolutions.se](https://pwd.sundbergsolutions.se).
+
 ## Requirements
 
 Please check that your application meets the requirements below before submitting your final version.
