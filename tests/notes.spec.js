@@ -78,3 +78,82 @@ test('a note needs a title', async ({ page }) => {
 
   await expect(notes.locator('#notes-list button')).toHaveCount(3)
 })
+
+test('titles that differ only in non-ASCII letters keep their own content', async ({
+  page
+}) => {
+  const notes = page.locator('notes-app')
+  const titles = ['Åsa', 'Öl', 'Ärenden']
+  for (const title of titles) {
+    await notes.locator('button[name="new"]').click()
+    await notes.locator('input[name="title"]').fill(title)
+    await notes.locator('textarea[name="note"]').fill(`content of ${title}`)
+    await notes.locator('button[name="save"]').click()
+    await notes.locator('button[name="close"]').click()
+  }
+
+  await page.reload()
+  for (const title of titles) {
+    await notes.locator('#notes-list button', { hasText: title }).click()
+    await expect(notes.locator('textarea[name="note"]')).toHaveValue(
+      `content of ${title}`
+    )
+    await notes.locator('button[name="close"]').click()
+  }
+})
+
+test('saving a new note with an existing title is refused', async ({
+  page
+}) => {
+  const notes = page.locator('notes-app')
+  await notes.locator('#notes-list button', { hasText: 'Foo' }).click()
+  await notes.locator('textarea[name="note"]').fill('original')
+  await notes.locator('button[name="save"]').click()
+  await notes.locator('button[name="close"]').click()
+
+  await notes.locator('button[name="new"]').click()
+  await notes.locator('input[name="title"]').fill('Foo')
+  await notes.locator('textarea[name="note"]').fill('clobber')
+  await notes.locator('button[name="save"]').click()
+  await expect(notes.locator('.status')).toContainText('already exists')
+  await notes.locator('button[name="close"]').click()
+
+  await notes.locator('#notes-list button', { hasText: 'Foo' }).click()
+  await expect(notes.locator('textarea[name="note"]')).toHaveValue('original')
+})
+
+test('renaming a note onto an existing title is refused', async ({ page }) => {
+  const notes = page.locator('notes-app')
+  await notes.locator('#notes-list button', { hasText: 'Foo' }).click()
+  await notes.locator('input[name="title"]').fill('Bar')
+  await notes.locator('button[name="save"]').click()
+  await expect(notes.locator('.status')).toContainText('already exists')
+  await notes.locator('button[name="close"]').click()
+  await expect(notes.locator('#notes-list button')).toHaveText([
+    'Foo',
+    'Bar',
+    'Ny notering'
+  ])
+})
+
+test('notes saved under the old keys are migrated on load', async ({
+  page
+}) => {
+  await openDesktop(page, {
+    'notes-app': { x: 40, y: 40 },
+    notes: ['Åsa', 'Plain note'],
+    'note-sa': 'old åsa content',
+    'note-plain_note': 'old plain content'
+  })
+  const notes = page.locator('notes-app')
+  await notes.locator('#notes-list button', { hasText: 'Åsa' }).click()
+  await expect(notes.locator('textarea[name="note"]')).toHaveValue(
+    'old åsa content'
+  )
+  await notes.locator('button[name="close"]').click()
+  await notes.locator('#notes-list button', { hasText: 'Plain note' }).click()
+  await expect(notes.locator('textarea[name="note"]')).toHaveValue(
+    'old plain content'
+  )
+  expect(await page.evaluate(() => localStorage.getItem('note-sa'))).toBeNull()
+})
