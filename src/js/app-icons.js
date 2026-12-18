@@ -7,6 +7,7 @@ import dockCss from '../css/components/dock.css?inline'
 import './app-icon.js'
 import Config from './config.js'
 import storage from './storage.js'
+import { loadPositions } from './appwindow.js'
 import { addTemplate, stylesheet } from './helpers.js'
 
 const sheet = stylesheet(dockCss)
@@ -51,8 +52,8 @@ export default class AppIcons extends HTMLElement {
 
     // reopen the windows that were open last time
     for (const app of Config.availableApps) {
-      const position = storage.getJSON(`${app}-app`)
-      if (position) this.createApp(app, position.x, position.y)
+      for (const { x, y } of loadPositions(`${app}-app`))
+        this.createApp(app, x, y)
     }
 
     storage.subscribe(({ key, value }) => {

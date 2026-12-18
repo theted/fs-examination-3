@@ -91,8 +91,10 @@ test('two fingers drag two windows at the same time', async ({ page }) => {
   expect(m1.z).toBeGreaterThan(s1.z)
   expect(n1.z).toBeGreaterThan(m1.z)
 
-  expect(await savedPosition(page, 'memory-app')).toEqual({ x: m1.x, y: m1.y })
-  expect(await savedPosition(page, 'notes-app')).toEqual({ x: n1.x, y: n1.y })
+  expect(await savedPosition(page, 'memory-app')).toEqual([
+    { x: m1.x, y: m1.y }
+  ])
+  expect(await savedPosition(page, 'notes-app')).toEqual([{ x: n1.x, y: n1.y }])
 })
 
 test('tapping window content still works', async ({ page }) => {
