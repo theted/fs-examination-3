@@ -19,6 +19,32 @@ const windowSheet = stylesheet(windowCss)
 // open windows in stacking order, top-most last
 const stack = []
 
+// open windows per element name, in opening order; their positions are saved
+// together, so closing one window leaves the others' positions alone
+const openByTag = new Map()
+
+/**
+ * Saved window positions of an app, one entry per window. Understands the
+ * older format, a single {x, y} object for the whole app.
+ * @param {string} tag - window element name, e.g. 'notes-app'
+ * @returns {{x: number, y: number}[]}
+ */
+export const loadPositions = (tag) => {
+  const saved = storage.getJSON(tag)
+  const list = Array.isArray(saved) ? saved : saved ? [saved] : []
+  return list.filter((p) => Number.isFinite(p?.x) && Number.isFinite(p?.y))
+}
+
+const savePositions = (tag) => {
+  const wins = [...(openByTag.get(tag) ?? [])]
+  if (wins.length)
+    storage.setJSON(
+      tag,
+      wins.map((win) => win.position)
+    )
+  else storage.remove(tag)
+}
+
 export default class AppWindow extends HTMLElement {
   static observedAttributes = ['x', 'y']
 
@@ -105,6 +131,8 @@ export default class AppWindow extends HTMLElement {
 
     this.classList.add('zoomIn')
     this.#focus()
+    if (!openByTag.has(this.localName)) openByTag.set(this.localName, new Set())
+    openByTag.get(this.localName).add(this)
     this.#savePosition()
   }
 
@@ -112,7 +140,14 @@ export default class AppWindow extends HTMLElement {
     const index = stack.indexOf(this)
     if (index !== -1) stack.splice(index, 1)
 
-    storage.remove(this.localName)
+    // only this window's entry goes; the app's other windows keep theirs
+    openByTag.get(this.localName)?.delete(this)
+    if (this.#initialized) savePositions(this.localName)
+  }
+
+  /** @returns {{x: number, y: number}} where the window is */
+  get position() {
+    return { x: this.#x, y: this.#y }
   }
 
   attributeChangedCallback(name, oldValue, value) {
@@ -128,7 +163,7 @@ export default class AppWindow extends HTMLElement {
   }
 
   #savePosition() {
-    storage.setJSON(this.localName, { x: this.#x, y: this.#y })
+    savePositions(this.localName)
   }
 
   /**

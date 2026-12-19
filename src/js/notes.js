@@ -18,8 +18,38 @@ const loadNotes = () => storage.getJSON('notes') ?? defaultNotes
 /** @param {string[]} titles */
 const saveNotes = (titles) => storage.setJSON('notes', titles)
 
-/** Storage key for a note's content */
-const noteKey = (title) => `note-${safify(title)}`
+/**
+ * Storage key for a note's content. The whole title is percent-encoded, so
+ * different titles (å/ä/ö included) never share a key.
+ */
+export const noteKey = (title) => `note-${encodeURIComponent(title)}`
+
+/** The key notes were saved under before titles were encoded */
+const legacyNoteKey = (title) => `note-${safify(title)}`
+
+/**
+ * One-off move of note contents from the old, lossy keys to the new ones.
+ * Titles that used to share a key (the earlier data loss) each get a copy
+ * of what is stored there. Old keys are removed only after all are copied.
+ */
+const migrateNoteKeys = () => {
+  if (storage.get('notes-keys-v2')) return
+  const legacyKeys = new Set()
+  for (const title of loadNotes()) {
+    const legacy = legacyNoteKey(title)
+    const content = storage.get(legacy)
+    if (content === null) continue
+    legacyKeys.add(legacy)
+    if (storage.get(noteKey(title)) === null)
+      storage.set(noteKey(title), content)
+  }
+  for (const key of legacyKeys) {
+    // a legacy key can equal a new key (plain ASCII, no spaces); keep those
+    const isNewKey = loadNotes().some((title) => noteKey(title) === key)
+    if (!isNewKey) storage.remove(key)
+  }
+  storage.set('notes-keys-v2', 'true')
+}
 
 export default class NotesApp extends AppWindow {
   #currentNote = null // title of the note being edited, null for a new note
@@ -54,6 +84,7 @@ export default class NotesApp extends AppWindow {
     // any edit makes "Saved" out of date
     this.#editor.addEventListener('input', () => this.#setStatus(''))
 
+    migrateNoteKeys()
     this.showList()
   }
 
@@ -113,9 +144,15 @@ export default class NotesApp extends AppWindow {
     }
 
     if (title !== this.#currentNote) {
+      // never silently overwrite another note
+      if (loadNotes().includes(title)) {
+        this.#setStatus(`A note called "${title}" already exists`)
+        this.#titleInput.focus()
+        return
+      }
       const notes = loadNotes().filter((note) => note !== this.#currentNote)
       if (this.#currentNote) storage.remove(noteKey(this.#currentNote))
-      if (!notes.includes(title)) notes.push(title)
+      notes.push(title)
       saveNotes(notes)
       this.#currentNote = title
     }

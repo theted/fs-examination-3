@@ -28,10 +28,9 @@ test('dragging the title bar moves the window and saves its position', async ({
     x: before.x - 300,
     y: before.y + 200
   })
-  expect(await savedPosition(page, 'notes-app')).toEqual({
-    x: before.x - 300,
-    y: before.y + 200
-  })
+  expect(await savedPosition(page, 'notes-app')).toEqual([
+    { x: before.x - 300, y: before.y + 200 }
+  ])
 })
 
 test('a fast drag keeps hold of the window', async ({ page }) => {
@@ -112,4 +111,31 @@ test('a window saved off screen is pulled back into view', async ({ page }) => {
   const viewport = page.viewportSize()
   expect(x).toBeLessThanOrEqual(viewport.width - 140)
   expect(y).toBeLessThanOrEqual(viewport.height - 40)
+})
+
+test('closing one window keeps the saved position of its siblings', async ({
+  page
+}) => {
+  await openDesktop(page, {
+    'memory-app': [
+      { x: 40, y: 40 },
+      { x: 500, y: 300 }
+    ]
+  })
+  const memories = page.locator('memory-app')
+  await expect(memories).toHaveCount(2)
+
+  await memories.first().locator('.close').click()
+  await expect(memories).toHaveCount(1)
+  expect(await savedPosition(page, 'memory-app')).toEqual([{ x: 500, y: 300 }])
+
+  await page.reload()
+  await expect(memories).toHaveCount(1)
+  expect(await windowState(memories)).toMatchObject({ x: 500, y: 300 })
+})
+
+test('closing the last window forgets the app position', async ({ page }) => {
+  await page.locator('notes-app .close').click()
+  await expect(page.locator('notes-app')).toHaveCount(0)
+  expect(await savedPosition(page, 'notes-app')).toBeNull()
 })
