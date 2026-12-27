@@ -70,3 +70,107 @@ test('remembers the username and the latest messages', async ({ page }) => {
     'Saved for later'
   ])
 })
+
+/** Hand the chat window a raw message, as if the server sent it */
+const receive = (page, payload) =>
+  page.evaluate(
+    (data) =>
+      window.chatSocket.dispatchEvent(new MessageEvent('message', { data })),
+    typeof payload === 'string' ? payload : JSON.stringify(payload)
+  )
+
+/** A WebSocket the test controls: it only opens when told to */
+const controlledSocket = (page) =>
+  page.evaluate(() => {
+    window.WebSocket = class extends EventTarget {
+      static OPEN = 1
+      readyState = 0
+      sent = []
+
+      constructor() {
+        super()
+        window.chatSocket = this
+      }
+
+      send(payload) {
+        this.sent.push(payload)
+      }
+
+      close() {}
+    }
+  })
+
+test('only short plain-text messages are accepted', async ({ page }) => {
+  const errors = trackErrors(page)
+  await page.evaluate(() => localStorage.setItem('username', 'tester'))
+  await controlledSocket(page)
+  await openChat(page)
+
+  await receive(page, 'not json')
+  await receive(page, 'null')
+  await receive(page, { type: 'heartbeat', data: '', username: 'Server' })
+  await receive(page, { type: 'message', data: { a: 1 }, username: 'x' })
+  await receive(page, { type: 'message', data: 'no name' })
+  await receive(page, {
+    type: 'message',
+    data: 'a'.repeat(50_000),
+    username: 'b'.repeat(5_000)
+  })
+
+  const messages = page.locator('chat-app .message')
+  await expect(messages).toHaveCount(1)
+  const lengths = await messages.evaluate((el) => [
+    el.querySelector('.text').textContent.length,
+    el.querySelector('.user').textContent.length
+  ])
+  expect(lengths).toEqual([2000, 60])
+  expect(errors).toEqual([])
+})
+
+test('a busy channel keeps the latest 100 messages on screen', async ({
+  page
+}) => {
+  await page.evaluate(() => localStorage.setItem('username', 'tester'))
+  await controlledSocket(page)
+  await openChat(page)
+
+  await page.evaluate(() => {
+    for (let i = 1; i <= 130; i++) {
+      const data = JSON.stringify({
+        type: 'message',
+        data: `message ${i}`,
+        username: 'x'
+      })
+      window.chatSocket.dispatchEvent(new MessageEvent('message', { data }))
+    }
+  })
+
+  const texts = page.locator('chat-app .message .text')
+  await expect(texts).toHaveCount(100)
+  await expect(texts.last()).toHaveText('message 130')
+})
+
+test('a message stays in the input until the chat is connected', async ({
+  page
+}) => {
+  const errors = trackErrors(page)
+  await page.evaluate(() => localStorage.setItem('username', 'tester'))
+  await controlledSocket(page)
+  await openChat(page)
+
+  const input = page.locator('chat-app textarea')
+  await input.fill('Too early')
+  await input.press('Enter')
+  await expect(page.locator('chat-app .message .text')).toHaveText([
+    'Not connected, so the message is not sent yet'
+  ])
+  await expect(input).toHaveValue('Too early')
+
+  await page.evaluate(() => {
+    window.chatSocket.readyState = 1
+  })
+  await input.press('Enter')
+  await expect(input).toHaveValue('')
+  expect(await page.evaluate(() => window.chatSocket.sent.length)).toBe(1)
+  expect(errors).toEqual([])
+})
