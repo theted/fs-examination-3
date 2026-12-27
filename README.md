@@ -4,7 +4,7 @@ In this examination assignment, you are supposed to build what we call a "Person
 
 [Demo - Personal Web Desktop](https://youtu.be/zHFjfoUWONY)
 
-![The desktop: a green cutting mat with a memory game, a note and a half-cut paper snowflake lying on it as sheets of paper, and a steel ruler with the app icons at the bottom](docs/screenshot.webp)
+![The desktop: a green cutting mat with a half-laid tangram and a note lying on it as sheets of paper, a clear yellow ruler that measures the distance between them, and a steel ruler with the app icons at the bottom](docs/screenshot.webp)
 
 This solution, live at [pwd.sundbergsolutions.se](https://pwd.sundbergsolutions.se), is plain JavaScript: web components without a framework, built with Vite.
 
@@ -16,14 +16,19 @@ The desktop is a cutting mat and every window a sheet of paper on it. The mat's 
 | ------------------------ | -------------------------------------------- | ------------------------------------------------------ |
 | Move a window            | Drag its strip                               | Tab to the strip, then the arrow keys                  |
 | Snap it to half the mat  | Drag it to the left or right screen edge     | Arrow key towards an edge it already touches           |
-| Snap it to a quarter     | Drag it to a corner                          |                                                        |
+| Snap it to a quarter     | Drag it to a corner                          | Arrow up or down on a window that has half the mat     |
 | Fill the mat, or go back | Double-click the strip, or the square button | Enter on the strip                                     |
 | Resize it                | Pull the folded corner, or an edge           | Shift and the arrow keys on the strip                  |
 | Tuck it away             | The first button in the strip                | The same button                                        |
 | Switch windows           | Click the window, or its tab                 | Hold Ctrl and press the key below Esc; Shift goes back |
 | Play memory              | Click the cards                              | Arrow keys, then Enter or Space                        |
+| Lay a tangram            | Drag a piece; tap it to turn it              | Arrow keys on a piece, R turns it, F flips it          |
+| Measure anything         | Pull the ends of the clear ruler             | Arrow keys on an end; R on the ruler turns it          |
+| Delete a note            | The bin next to it, or in the open note      | Delete on the list of notes                            |
 
-On a phone there is one sheet at a time, and the others wait as tabs. Windows, notes, settings and snowflakes are saved in the browser's localStorage.
+On a phone there is one sheet at a time, and the others wait as tabs.
+
+Everything is saved in the browser's localStorage: windows with what is open in them, notes, settings, snowflakes and tangrams. Deleted notes can be put back for 30 days, from the list of notes.
 
 ## Development
 
