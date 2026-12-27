@@ -2,7 +2,8 @@ import { defineConfig, loadEnv } from 'vite'
 
 /**
  * Only load what this site itself serves: no scripts, frames or plugins from
- * elsewhere, whatever ends up in the page. Added to the build only, because
+ * elsewhere, whatever ends up in the page. The one exception is the image that
+ * counts a visit (src/js/visits.js). Added to the build only, because
  * the dev server needs inline scripts.
  * @param {string} [chatHost] - WebSocket server of the chat, if there is one
  */
@@ -19,7 +20,7 @@ const contentSecurityPolicy = (chatHost) => ({
           "script-src 'self'",
           "style-src 'self'",
           "font-src 'self' data:",
-          "img-src 'self' data: blob:",
+          "img-src 'self' data: blob: https://visits.sundbergsolutions.se",
           `connect-src ${chatHost ? new URL(chatHost).origin : "'none'"}`,
           "base-uri 'none'",
           "form-action 'none'"
