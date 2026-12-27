@@ -30,8 +30,8 @@ test('a matching pair is scored', async ({ page }) => {
   await tiles.nth(a).click()
   await tiles.nth(b).click()
 
-  await expect(tiles.nth(a)).toHaveClass(/success/)
-  await expect(tiles.nth(b)).toHaveClass(/success/)
+  await expect(tiles.nth(a)).toHaveClass(/matched/)
+  await expect(tiles.nth(b)).toHaveClass(/matched/)
   await expect(page.locator('memory-app #score')).toHaveText('7')
   await expect(page.locator('memory-app #fails')).toHaveText('0')
 })
@@ -98,9 +98,11 @@ test('tiles are locked while a wrong pair is showing', async ({ page }) => {
   const tiles = page.locator('memory-app .tiles img')
   const [[a], [b], [c]] = await pairs(page)
 
-  await tiles.nth(a).click()
-  await tiles.nth(b).click()
-  await tiles.nth(c).click() // too early
+  // all at once, so a slow machine can't turn the pair back in between
+  await tiles.evaluateAll(
+    (all, turned) => turned.forEach((i) => all[i].click()),
+    [a, b, c] // the last one is too early
+  )
 
   await expect(tiles.nth(c)).toHaveAttribute('src', /\/0\.png$/)
   await expect(tiles.nth(a)).toHaveAttribute('src', /\/0\.png$/) // flipped back
