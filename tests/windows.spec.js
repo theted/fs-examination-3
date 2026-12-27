@@ -139,3 +139,20 @@ test('closing the last window forgets the app position', async ({ page }) => {
   await expect(page.locator('notes-app')).toHaveCount(0)
   expect(await savedPosition(page, 'notes-app')).toBeNull()
 })
+
+test('windows stay in reach when the browser window shrinks', async ({
+  page
+}) => {
+  const notes = page.locator('notes-app')
+  const before = await windowState(notes)
+
+  await page.setViewportSize({ width: 700, height: 500 })
+  await expect
+    .poll(async () => (await windowState(notes)).x)
+    .toBeLessThanOrEqual(700 - 140)
+
+  // and go back where they were when there is room again
+  await page.setViewportSize({ width: 1440, height: 1200 })
+  await expect.poll(async () => (await windowState(notes)).x).toBe(before.x)
+  expect(await savedPosition(page, 'notes-app')).toEqual([{ x: 800, y: 60 }])
+})

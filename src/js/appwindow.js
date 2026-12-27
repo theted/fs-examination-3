@@ -102,6 +102,18 @@ export default class AppWindow extends HTMLElement {
   moveTo(x, y) {
     this.#x = x
     this.#y = y
+    this.#place()
+  }
+
+  /**
+   * Show the window where it belongs, or as near as the browser window
+   * allows. Its own position stays as it was, so a window pushed aside by a
+   * small browser window moves back when there is room again.
+   */
+  #place = () => {
+    const [x, y] = this.isConnected
+      ? this.#keepInView(this.#x, this.#y)
+      : [this.#x, this.#y]
     this.style.left = `${x}px`
     this.style.top = `${y}px`
   }
@@ -127,7 +139,8 @@ export default class AppWindow extends HTMLElement {
     // windows opened without a position start centered
     if (!this.style.left || !this.style.top) this.#center()
     // pull restored windows back on screen if needed
-    this.moveTo(...this.#keepInView(this.offsetLeft, this.offsetTop))
+    this.#place()
+    window.addEventListener('resize', this.#place)
 
     this.classList.add('zoomIn')
     this.#focus()
@@ -139,6 +152,7 @@ export default class AppWindow extends HTMLElement {
   disconnectedCallback() {
     const index = stack.indexOf(this)
     if (index !== -1) stack.splice(index, 1)
+    window.removeEventListener('resize', this.#place)
 
     // only this window's entry goes; the app's other windows keep theirs
     openByTag.get(this.localName)?.delete(this)
