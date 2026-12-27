@@ -11,8 +11,10 @@ import { square } from './desk.js'
 import { addTemplate, addTo, stylesheet, template } from './helpers.js'
 import {
   countWindows,
+  loadOrder,
   loadWindows,
   onWindowsChange,
+  restoreOrder,
   tabbedWindows,
   tabs
 } from './windows.js'
@@ -77,9 +79,11 @@ export default class AppIcons extends HTMLElement {
     onWindowsChange(() => this.#update())
 
     // reopen the windows that were open last time
+    const order = loadOrder()
     for (const app of Config.availableApps) {
       for (const state of loadWindows(`${app}-app`)) this.createApp(app, state)
     }
+    restoreOrder(order)
 
     // show the about window on the very first start
     if (!storage.get('first-start')) {

@@ -374,6 +374,31 @@ test('the title bar works with the arrow keys', async ({ page }) => {
   expect((await windowState(notes)).width).toBe(before.width + 25)
 })
 
+test('windows lie in the same order after a reload', async ({ page }) => {
+  await openDesktop(page, {
+    'memory-app': { x: 40, y: 40 },
+    'notes-app': [
+      { x: 600, y: 60 },
+      { x: 700, y: 160 }
+    ]
+  })
+  const memory = page.locator('memory-app')
+  const notes = page.locator('notes-app')
+  const order = async () => {
+    const wins = [notes.nth(0), notes.nth(1), memory]
+    const states = await Promise.all(wins.map(windowState))
+    return states.map(({ z }) => z)
+  }
+  await memory.locator('.title').click()
+  await notes.first().locator('.title').click()
+  const before = await order()
+
+  await page.reload()
+
+  expect(await order()).toEqual(before)
+  await expect(notes.first()).toHaveClass(/focused/)
+})
+
 test('Ctrl and the key below Esc switch windows', async ({ page }) => {
   await openDesktop(page, {
     'memory-app': { x: 40, y: 40 },
