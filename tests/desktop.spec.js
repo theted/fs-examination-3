@@ -18,6 +18,15 @@ test('first start opens the about window', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
+test('the about window is all in view on a small laptop', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto('/')
+
+  const { y, height } = await windowState(page.locator('about-app'))
+  const dock = await page.locator('app-icons .ruler').boundingBox()
+  expect(y + height).toBeLessThanOrEqual(dock.y)
+})
+
 const apps = [
   ['memory', 'Memory game'],
   ['notes', 'Notes'],

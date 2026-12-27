@@ -1,7 +1,7 @@
 /**
- * An icon: <app-icon img="close"> shows /image/icons/close.svg; an img
- * starting with "/" is used as the image URL as-is. The image is used as a
- * mask, so the icon takes the current text color.
+ * An icon: <app-icon img="close"> shows /image/icons/close.svg. App icons
+ * ("notes-app") are pictures in their own colors; the others are used as a
+ * mask, so they take the current text color.
  */
 import iconCss from '../css/components/icon.css?inline'
 import { stylesheet, template } from './helpers.js'
@@ -25,8 +25,9 @@ export default class AppIcon extends HTMLElement {
   }
 
   attributeChangedCallback(name, oldValue, img) {
-    const url = img.startsWith('/') ? img : `/image/icons/${img}.svg`
-    this.#glyph.style.setProperty('--icon', `url("${url}")`)
+    if (img === oldValue) return
+    this.#glyph.classList.toggle('picture', img.endsWith('-app'))
+    this.#glyph.style.setProperty('--icon', `url("/image/icons/${img}.svg")`)
   }
 }
 

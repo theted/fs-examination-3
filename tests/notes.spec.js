@@ -1,8 +1,13 @@
 import { test } from '@playwright/test'
 import { expect, openApp, openDesktop } from './helpers.js'
 
+const savedNotes = ['Foo', 'Bar', 'Ny notering']
+
 test.beforeEach(async ({ page }) => {
-  await openDesktop(page, { 'notes-app': { x: 40, y: 40 } })
+  await openDesktop(page, {
+    'notes-app': { x: 40, y: 40 },
+    notes: savedNotes
+  })
 })
 
 test('lists notes and opens one for editing', async ({ page }) => {
@@ -214,7 +219,8 @@ test('two windows on the same notes do not lose each other’s work', async ({
     'notes-app': [
       { x: 40, y: 40 },
       { x: 700, y: 40 }
-    ]
+    ],
+    notes: savedNotes
   })
   const [one, two] = [
     page.locator('notes-app').nth(0),
@@ -238,4 +244,20 @@ test('two windows on the same notes do not lose each other’s work', async ({
   ])
   await one.locator('#notes-list button', { hasText: 'Foo' }).click()
   await expect(one.locator('textarea[name="note"]')).toHaveValue('still here')
+})
+
+test('starts empty, but keeps what was written in the old example notes', async ({
+  page
+}) => {
+  const list = page.locator('notes-app #notes-list')
+  await openDesktop(page, { 'notes-app': { x: 40, y: 40 } })
+  await expect(list).toContainText('No notes yet')
+
+  // the list itself was only saved once a note was added or renamed
+  await openDesktop(page, {
+    'notes-app': { x: 40, y: 40 },
+    'note-Foo': 'written in an example note',
+    'note-ny_notering': 'and in another, long ago'
+  })
+  await expect(list.locator('button')).toHaveText(['Foo', 'Ny notering'])
 })

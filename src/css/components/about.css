@@ -1,14 +1,60 @@
 /**
  * About
  */
+:host {
+  --window-width: 430px;
+}
+
 section {
   display: grid;
-  gap: 10px;
-  max-width: 60ch;
-  padding: 16px 20px 20px;
+  gap: 18px;
+  padding: 18px 24px 26px 20px;
+}
+
+.lead {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 16px;
+  margin: 0;
+}
+
+dt {
+  font-weight: 700;
+}
+
+dd {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+kbd {
+  padding: 1px 6px;
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 640;
+  color: var(--ink);
+  background: var(--paper-low);
+  box-shadow: var(--shadow-bit);
 }
 
 .credit {
   font-size: var(--text-small);
   color: var(--ink-soft);
+}
+
+@container content (max-width: 360px) {
+  dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  dd {
+    margin-bottom: 8px;
+  }
 }

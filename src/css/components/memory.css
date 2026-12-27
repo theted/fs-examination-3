@@ -1,19 +1,27 @@
 /**
- * Memory game
+ * Memory game: engravings printed on colored card
  */
 :host {
   --window-width: 440px;
 }
 
+.content {
+  position: relative;
+}
+
 .score-elem {
   display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 14px 16px 4px;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 18px;
+  padding: 12px 16px 6px;
 }
 
 .stat {
-  display: grid;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
 }
 
 .label {
@@ -22,62 +30,127 @@
 }
 
 .value {
-  font-size: var(--text-title);
-  font-weight: 650;
+  font-size: var(--text-large);
+  font-weight: 760;
+  font-stretch: var(--narrow);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
 }
 
 .new-game {
   margin-left: auto;
 }
 
+.board {
+  display: grid;
+  padding: 8px 16px 20px;
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  align-content: center;
   gap: 10px;
-  padding: 12px 16px 16px;
+}
+
+/* in a window with a size of its own the board takes the room there is */
+:host(.sized) .board {
+  flex: 1;
+  min-height: 0;
+  place-items: start center;
+  container-type: size;
+}
+
+:host(.sized) .tiles {
+  width: min(100cqw, 100cqh);
 }
 
 .tiles img {
   display: block;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 12px;
   cursor: pointer;
-  box-shadow:
-    0 1px 2px rgb(8 12 24 / 0.2),
-    0 0 0 1px var(--hairline);
+  background-color: var(--card-red);
+  box-shadow: var(--shadow-bit);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
   transition:
     box-shadow var(--duration),
     opacity 400ms,
-    filter 400ms,
-    translate var(--duration) var(--ease-out);
+    translate var(--duration) var(--ease-out),
+    rotate var(--duration) var(--ease-out);
 }
 
 .tiles img:hover {
-  translate: 0 -2px;
+  translate: 0 -3px;
+  rotate: -1.5deg;
+  box-shadow:
+    0 1px 0 rgb(23 37 43 / 0.3),
+    0 7px 9px rgb(23 37 43 / 0.24);
 }
 
+.tiles img:focus-visible {
+  outline-offset: 3px;
+}
+
+/* every picture has its own color of card, seen only once it is turned */
 .tiles img.face-up {
-  animation: flip 260ms var(--ease-out);
+  background-color: var(--card);
+  animation: flip 240ms var(--ease-out);
+}
+
+[data-image='1'] {
+  --card: var(--card-lilac);
+}
+
+[data-image='2'] {
+  --card: var(--card-yellow);
+}
+
+[data-image='3'] {
+  --card: var(--card-blue);
+}
+
+[data-image='4'] {
+  --card: #ffffff;
+}
+
+[data-image='5'] {
+  --card: var(--card-pink);
+}
+
+[data-image='6'] {
+  --card: #8fdcc0;
+}
+
+[data-image='7'] {
+  --card: var(--card-orange);
+}
+
+[data-image='8'] {
+  --card: #d8dfd9;
 }
 
 .tiles img.success {
   box-shadow:
-    0 0 0 3px var(--hit),
-    0 0 24px color-mix(in srgb, var(--hit) 55%, transparent);
+    0 0 0 3px var(--paper),
+    0 0 0 6px var(--hit);
 }
 
 .tiles img.failure {
-  box-shadow: 0 0 0 3px var(--miss);
+  box-shadow:
+    0 0 0 3px var(--paper),
+    0 0 0 6px var(--miss);
   animation: shake 320ms;
 }
 
-/* found pairs stay faintly visible */
+/* found pairs lie flat, and stay faintly visible */
 .tiles img.cleared {
-  opacity: 0.28;
-  filter: grayscale(1);
+  opacity: 0.32;
   cursor: default;
   translate: none;
+  rotate: none;
   box-shadow: none;
 }
 
@@ -86,19 +159,44 @@
   display: grid;
   justify-items: center;
   gap: 8px;
-  padding: 40px 0 32px;
+  padding: 56px 0 64px;
   text-align: center;
 }
 
 .done h1 {
-  font-size: var(--text-display);
-  font-weight: 680;
-  font-stretch: var(--stretch-title);
+  font-size: 1.75rem;
+  font-weight: 820;
+  font-stretch: var(--wide);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
 }
 
 .done p {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   color: var(--ink-soft);
+}
+
+/* the shower of snippets when all pairs are found */
+.snippets {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snippets i {
+  position: absolute;
+  top: 0;
+  width: 13px;
+  height: 13px;
+}
+
+.snippets i:nth-child(3n) {
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+
+.snippets i:nth-child(3n + 1) {
+  height: 6px;
 }
 
 @keyframes flip {
@@ -117,9 +215,21 @@
   }
 }
 
+@container content (max-width: 420px) {
+  .score-elem {
+    column-gap: 16px;
+  }
+
+  .stat {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tiles img {
     animation: none !important;
     translate: none !important;
+    rotate: none !important;
   }
 }

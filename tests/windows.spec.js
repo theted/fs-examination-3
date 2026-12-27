@@ -12,7 +12,8 @@ import {
 test.beforeEach(async ({ page }) => {
   await openDesktop(page, {
     'memory-app': { x: 40, y: 40 },
-    'notes-app': { x: 800, y: 60 }
+    'notes-app': { x: 800, y: 60 },
+    notes: ['Foo', 'Bar']
   })
 })
 
@@ -48,7 +49,9 @@ test('a fast drag keeps hold of the window', async ({ page }) => {
   })
 })
 
-test('a held window lights up where it is gripped', async ({ page }) => {
+test('a held window hangs from the point where it is gripped', async ({
+  page
+}) => {
   const notes = page.locator('notes-app')
   const from = await center(notes.locator('.title'))
   const box = await notes.boundingBox()
@@ -100,7 +103,8 @@ test('a window cannot be dragged above the top edge', async ({ page }) => {
   const notes = page.locator('notes-app')
   const from = await center(notes.locator('.title'))
 
-  await mouseDrag(page, from, { x: from.x, y: 0 })
+  // (all the way up would make it fill the mat)
+  await mouseDrag(page, from, { x: from.x, y: 14 })
 
   expect((await windowState(notes)).y).toBe(0)
 })
@@ -214,4 +218,215 @@ test('closing a window hands over to the one below', async ({ page }) => {
   await expect(notes).toHaveCount(0)
   await expect(memory).toHaveClass(/focused/)
   await expect(memory).toBeFocused()
+})
+
+test('a dragged window is pulled to the edge of its neighbour', async ({
+  page
+}) => {
+  const memory = await windowState(page.locator('memory-app'))
+  const notes = page.locator('notes-app')
+  const before = await windowState(notes)
+  const from = await center(notes.locator('.title'))
+  const memoryRight = memory.x + memory.width
+
+  // let go 5 px away from it
+  await mouseDrag(page, from, {
+    x: from.x - (before.x - memoryRight - 5),
+    y: from.y + 120
+  })
+
+  expect((await windowState(notes)).x).toBe(memoryRight)
+})
+
+test('dragged to the left edge, a window takes the left half', async ({
+  page
+}) => {
+  const notes = page.locator('notes-app')
+  const before = await windowState(notes)
+  const from = await center(notes.locator('.title'))
+  const cutLine = page.locator('desk-mat .cut')
+
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(3, 600, { steps: 4 })
+  await expect(cutLine).toBeVisible()
+  await page.mouse.up()
+
+  await expect(cutLine).toBeHidden()
+  const half = await windowState(notes)
+  expect(half.x).toBeLessThan(40)
+  expect(half.width).toBeGreaterThan(650)
+  expect(half.width).toBeLessThan(720)
+  expect(half.height).toBeGreaterThan(1000)
+
+  // the same after a reload, and back to where it was when put back
+  await page.reload()
+  expect(await windowState(notes)).toMatchObject(half)
+  await notes.locator('.fill').click()
+  expect(await windowState(notes)).toMatchObject({
+    x: before.x,
+    y: before.y,
+    width: before.width,
+    height: before.height
+  })
+})
+
+test('a snapped window comes loose when it is dragged', async ({ page }) => {
+  await openDesktop(page, {
+    'notes-app': [{ x: 500, y: 300, snap: 'fill' }]
+  })
+  const notes = page.locator('notes-app')
+  expect((await windowState(notes)).width).toBeGreaterThan(1300)
+
+  const from = await center(notes.locator('.title'))
+  await mouseDrag(page, from, { x: from.x + 40, y: from.y + 300 })
+
+  const { x, width } = await windowState(notes)
+  expect(width).toBe(400)
+  // still under the pointer
+  expect(x).toBeLessThan(from.x + 40)
+  expect(x + width).toBeGreaterThan(from.x + 40)
+})
+
+test('double-clicking the title bar fills the mat and back', async ({
+  page
+}) => {
+  const notes = page.locator('notes-app')
+  const before = await windowState(notes)
+
+  await notes.locator('.title').dblclick()
+  expect((await windowState(notes)).width).toBeGreaterThan(1300)
+
+  await notes.locator('.title').dblclick()
+  expect(await windowState(notes)).toMatchObject({ x: before.x, y: before.y })
+})
+
+test('pulling the folded corner resizes a window for good', async ({
+  page
+}) => {
+  const notes = page.locator('notes-app')
+  const before = await windowState(notes)
+  const from = await center(notes.locator('.fold'))
+
+  await mouseDrag(page, from, { x: from.x + 150, y: from.y + 100 })
+
+  const size = { width: before.width + 150, height: before.height + 100 }
+  expect(await windowState(notes)).toMatchObject(size)
+  await page.reload()
+  expect(await windowState(notes)).toMatchObject({ x: 800, y: 60, ...size })
+})
+
+test('a window can be tucked away and taken back', async ({ page }) => {
+  const notes = page.locator('notes-app')
+  const tabs = page.locator('app-icons .tab')
+  await notes.locator('.note').first().click()
+  await notes.locator('textarea').fill('half a sentence')
+  await notes.locator('.tuck').click()
+
+  await expect(notes).toBeHidden()
+  await expect(tabs).toHaveText(['Foo'])
+  await expect(page.locator('memory-app')).toHaveClass(/focused/)
+
+  await tabs.click()
+  await expect(notes).toBeVisible()
+  await expect(notes).toHaveClass(/focused/)
+  await expect(tabs).toHaveCount(0)
+  await expect(notes.locator('textarea')).toHaveValue('half a sentence')
+
+  // tucked away is remembered
+  await notes.locator('.tuck').click()
+  await expect(notes).toBeHidden()
+  await page.reload()
+  await expect(tabs).toHaveText(['Notes'])
+  await expect(notes).toBeHidden()
+})
+
+test('the title bar works with the arrow keys', async ({ page }) => {
+  const notes = page.locator('notes-app')
+  const title = notes.locator('.title')
+  const before = await windowState(notes)
+
+  await title.press('ArrowLeft')
+  await title.press('ArrowDown')
+  expect(await windowState(notes)).toMatchObject({
+    x: before.x - 25,
+    y: before.y + 25
+  })
+  await title.press('Shift+ArrowRight')
+  expect((await windowState(notes)).width).toBe(before.width + 25)
+
+  await title.press('Enter')
+  expect((await windowState(notes)).width).toBeGreaterThan(1300)
+  await title.press('Enter')
+  expect((await windowState(notes)).width).toBe(before.width + 25)
+})
+
+test('Ctrl and the key below Esc switch windows', async ({ page }) => {
+  await openDesktop(page, {
+    'memory-app': { x: 40, y: 40 },
+    'notes-app': { x: 500, y: 60 },
+    'about-app': { x: 950, y: 60, tucked: true }
+  })
+  const panel = page.locator('window-switcher .panel')
+  await page.locator('notes-app .title').click()
+
+  await page.keyboard.down('Control')
+  await page.keyboard.press('Backquote')
+  await expect(panel.locator('li')).toHaveCount(3)
+  await page.keyboard.up('Control')
+  await expect(panel).toBeHidden()
+  await expect(page.locator('notes-app')).not.toHaveClass(/focused/)
+
+  // back again: the two last used windows alternate
+  await page.keyboard.press('Control+Backquote')
+  await expect(page.locator('notes-app')).toHaveClass(/focused/)
+  await expect(page.locator('notes-app')).toBeFocused()
+})
+
+test('positions saved by older versions still load', async ({ page }) => {
+  await openDesktop(page, {
+    'memory-app': { x: 60, y: 70 }, // one object per app
+    'notes-app': [
+      { x: 700, y: 80 }, // only x and y
+      { x: 820, y: 400, snap: 'sideways', width: 'wide', tucked: 'no' }
+    ]
+  })
+
+  expect(await windowState(page.locator('memory-app'))).toMatchObject({
+    x: 60,
+    y: 70
+  })
+  const notes = page.locator('notes-app')
+  expect(await windowState(notes.nth(0))).toMatchObject({ x: 700, y: 80 })
+  expect(await windowState(notes.nth(1))).toMatchObject({ x: 820, y: 400 })
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test('one sheet at a time, the others wait as tabs', async ({ page }) => {
+    const memory = page.locator('memory-app')
+    const notes = page.locator('notes-app')
+    const tabs = page.locator('app-icons .tab')
+
+    // (memory and notes are open, see beforeEach)
+    await expect(notes).toBeVisible()
+    await expect(memory).toBeHidden()
+    const { x, width } = await windowState(notes)
+    expect(x).toBe(8)
+    expect(width).toBe(374)
+
+    await expect(tabs).toHaveText(['Memory game'])
+    await tabs.click()
+    await expect(memory).toBeVisible()
+    await expect(notes).toBeHidden()
+    await expect(tabs).toHaveText(['Notes'])
+
+    await memory.locator('.close').click()
+    await expect(notes).toBeVisible()
+    await expect(tabs).toHaveCount(0)
+
+    // the places they have on a bigger screen are left alone
+    expect(await savedPosition(page, 'notes-app')).toEqual([{ x: 800, y: 60 }])
+  })
 })

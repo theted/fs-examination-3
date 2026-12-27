@@ -9,13 +9,16 @@ import { addTo, safify, stylesheet } from './helpers.js'
 
 const sheet = stylesheet(notesCss)
 
-// notes shown before anything has been saved
-const defaultNotes = ['Foo', 'Bar', 'Ny notering']
+// the notes everyone used to start with; they only stay on the list for
+// someone who wrote something in them
+const oldDefaultNotes = ['Foo', 'Bar', 'Ny notering']
 
 /** @returns {string[]} titles of all saved notes */
 const loadNotes = () =>
   storage.getList('notes')?.filter((title) => typeof title === 'string') ??
-  defaultNotes
+  oldDefaultNotes.filter(
+    (title) => storage.get(noteKey(title)) || storage.get(legacyNoteKey(title))
+  )
 
 /** @param {string[]} titles */
 const saveNotes = (titles) => {
@@ -134,11 +137,28 @@ export default class NotesApp extends AppWindow {
   }
 
   #showTitles() {
+    const notes = loadNotes()
+    if (notes.length === 0) {
+      this.#list.replaceChildren()
+      addTo(
+        this.#list,
+        'p',
+        'No notes yet. What you write stays in this browser.',
+        'empty'
+      )
+      return
+    }
+
     const list = document.createElement('ul')
     list.classList.add('list')
-    for (const title of loadNotes()) {
+    for (const title of notes) {
       const note = addTo(addTo(list, 'li'), 'button', title, 'note')
       note.type = 'button'
+      // the first line of the note, shown next to its title (notes.css)
+      const [firstLine] = (storage.get(noteKey(title)) ?? '')
+        .trim()
+        .split('\n', 1)
+      note.dataset.excerpt = firstLine.slice(0, 80)
       note.addEventListener('click', () => this.openNote(title))
     }
     this.#list.replaceChildren(list)

@@ -161,3 +161,30 @@ test('other windows do not trigger the memory game', async ({ page }) => {
   await expect(page.locator('app-modal')).toHaveCount(0)
   expect(errors).toEqual([])
 })
+
+test('tiles are named without giving the picture away', async ({ page }) => {
+  const tiles = page.locator('memory-app .tiles img')
+  await expect(tiles.nth(2)).toHaveAttribute('alt', 'Tile 3: face down')
+  const image = await tiles.nth(2).getAttribute('data-image')
+
+  await tiles.nth(2).press(' ')
+
+  const names = 'octopus gramophone clock teacup rose scissors gentleman skull'
+  await expect(tiles.nth(2)).toHaveAttribute(
+    'alt',
+    `Tile 3: ${names.split(' ')[image - 1]}`
+  )
+})
+
+test('arrow keys go from tile to tile', async ({ page }) => {
+  const tiles = page.locator('memory-app .tiles img')
+  await tiles.first().focus()
+
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowDown')
+  await expect(tiles.nth(5)).toBeFocused()
+
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp') // no row above: stays
+  await expect(tiles.nth(1)).toBeFocused()
+})

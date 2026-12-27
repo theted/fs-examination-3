@@ -179,6 +179,7 @@ export default class ChatApp extends AppWindow {
 
   #displayMessage(text, user, time) {
     const message = addTo(this.#messagesElem, 'p', '', 'message')
+    message.classList.toggle('own', user === storage.get('username'))
     addTo(message, 'span', user, 'user')
     // set as text (line breaks kept by CSS), so messages can't inject HTML
     addTo(message, 'span', text, 'text')

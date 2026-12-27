@@ -16,7 +16,7 @@ export default {
   maxChatMessages: 100,
   maxChatMessageLength: 2000,
   numBackgroundImages: 12,
-  animationDuration: 180,
+  animationDuration: 200,
   // only offer the chat when there is a server to talk to
   availableApps: [
     'memory',
@@ -25,12 +25,13 @@ export default {
     'settings',
     'about'
   ].filter(Boolean),
+  availableMats: ['mat-green', 'mat-blue', 'mat-rose', 'mat-slate'],
   availableThemes: ['light', 'dark', 'minimal', 'weird'],
   availableOptions: {
-    autoHide: 'Hide the dock until you point at it'
+    autoHide: 'Hide the ruler until you point at the bottom edge'
   },
   defaults: {
     theme: 'light',
-    background: '/image/backgrounds/0.jpg'
+    background: 'mat-green'
   }
 }

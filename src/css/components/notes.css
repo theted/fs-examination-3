@@ -1,69 +1,125 @@
 /**
- * Notes
+ * Notes: a pad of ruled paper. Everything sits on the same 30 px lines.
  */
+:host {
+  --window-width: 400px;
+  --line: 30px;
+}
+
 .notes-content {
   flex: 1;
   display: flex;
   flex-direction: column;
-  min-height: 260px;
+  min-height: 300px;
+}
+
+/* the lines, and the pink margin line */
+#notes-list,
+#notes-edit textarea {
+  background:
+    linear-gradient(var(--margin-line) 0 0) 35px 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(
+        transparent 0 calc(var(--line) - 1px),
+        var(--rule) calc(var(--line) - 1px) var(--line)
+      )
+      local;
 }
 
 #notes-list {
   flex: 1;
-}
-
-.list {
-  display: grid;
-  gap: 2px;
-  padding: 8px;
-  list-style: none;
+  overflow: hidden auto;
 }
 
 .note {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
   width: 100%;
-  padding: 10px 12px;
-  border-radius: var(--radius-control);
-  font-weight: 540;
+  height: var(--line);
+  padding: 0 16px 0 48px;
+  font-weight: 680;
+  line-height: calc(var(--line) - 1px);
   text-align: left;
+  white-space: nowrap;
+}
+
+/* how the note starts */
+.note::after {
+  content: attr(data-excerpt);
+  flex: 1;
+  overflow: hidden;
+  font-size: var(--text-small);
+  font-weight: 440;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
 }
 
 .note:hover {
-  background: var(--button);
+  background: color-mix(in oklab, var(--stock) 38%, transparent);
 }
 
 .note:focus-visible {
-  outline-offset: -2px;
+  outline-offset: -3px;
+}
+
+.empty {
+  padding: 0 20px 0 48px;
+  line-height: var(--line);
+  color: var(--ink-soft);
 }
 
 #notes-edit {
   flex: 1;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 8px;
-  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 #notes-edit input {
-  font-size: var(--text-title);
-  font-weight: 620;
-  font-stretch: var(--stretch-title);
+  flex: none;
+  padding: 10px 16px 8px 48px;
+  font-size: 1.125rem;
+  font-weight: 760;
+  font-stretch: var(--wide);
+  background: none;
+  border-bottom: 2px solid var(--margin-line);
 }
 
 #notes-edit textarea {
-  min-height: 160px;
-  line-height: 1.55;
+  flex: 1;
+  min-height: calc(var(--line) * 6);
+  padding: 0 16px 0 48px;
+  border: 0;
+  line-height: var(--line);
+  background-color: transparent;
+}
+
+#notes-edit input:focus-visible,
+#notes-edit textarea:focus-visible {
+  outline-offset: -3px;
 }
 
 #notes-controls {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 10px 28px 12px 14px;
   border-top: 1px solid var(--hairline);
 }
 
 .status {
-  margin-right: auto;
+  flex: 1;
   font-size: var(--text-small);
+  line-height: 1.3;
   color: var(--ink-soft);
+}
+
+@media (pointer: coarse) {
+  :host {
+    --line: 44px;
+  }
+
+  #notes-edit {
+    --line: 32px;
+  }
 }

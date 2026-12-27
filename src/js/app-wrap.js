@@ -3,7 +3,11 @@
  * and wrapping of sub-modules.
  */
 import './app-icons.js'
-import { backgroundPath, setBackgroundImage, template } from './helpers.js'
+import './desk-mat.js'
+import './window-switcher.js'
+import { applyBackground } from './background.js'
+import { setDeskSizes } from './desk.js'
+import { template } from './helpers.js'
 import storage from './storage.js'
 import Config from './config.js'
 
@@ -11,12 +15,15 @@ export default class AppWrap extends HTMLElement {
   constructor() {
     super()
 
+    this.init()
     this.attachShadow({ mode: 'open' })
     this.shadowRoot.append(
-      template(/* html */ `<app-icons></app-icons>`).content
+      template(/* html */ `
+        <desk-mat></desk-mat>
+        <app-icons></app-icons>
+        <window-switcher></window-switcher>
+      `).content
     )
-
-    this.init()
   }
 
   /**
@@ -29,11 +36,8 @@ export default class AppWrap extends HTMLElement {
     )
       ? theme
       : Config.defaults.theme
-    setBackgroundImage(
-      backgroundPath(storage.get('settings-background')) ??
-        Config.defaults.background,
-      document.body
-    )
+    setDeskSizes()
+    applyBackground()
   }
 }
 

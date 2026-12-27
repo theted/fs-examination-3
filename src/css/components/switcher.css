@@ -1,0 +1,67 @@
+/**
+ * Window switcher: the strips of all open windows, fanned out
+ */
+[hidden] {
+  display: none !important;
+}
+
+.panel {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: var(--scrim);
+}
+
+ul {
+  display: grid;
+  gap: 5px;
+  width: min(340px, calc(100vw - 72px));
+  max-height: calc(100dvh - 64px);
+  margin: 0;
+  padding: 8px 28px 8px 0;
+  overflow: hidden auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 14px 0 9px;
+  font-weight: 760;
+  font-stretch: var(--wide);
+  color: var(--idle-ink);
+  background: color-mix(in oklab, var(--stock) var(--idle-mix), var(--paper));
+}
+
+li.chosen {
+  color: var(--card-ink);
+  background: var(--stock);
+  box-shadow: 0 8px 16px rgb(3 24 20 / 0.4);
+  translate: 26px 0;
+}
+
+li app-icon {
+  width: 30px;
+  height: 30px;
+  filter: var(--sticker);
+}
+
+li span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

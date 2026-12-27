@@ -1,11 +1,17 @@
 /**
- * App window: a frosted pane. Held windows lift, and their rim lights up
- * where the pointer (or finger) grips the title bar: --grip-x / --grip-y.
+ * App window: a sheet of paper with a strip of colored card along the top.
+ * Its bottom right corner is folded over, to pull it to another size. A held
+ * sheet is lifted, and swings around the point where it is held:
+ * --grip-x / --grip-y.
  */
 :host {
   --window-width: 400px;
+  --corner: 20px;
+  --strip: 44px;
+  --strip-card: var(--stock);
+  --strip-ink: var(--card-ink);
 
-  position: absolute;
+  position: fixed; /* (what sticks out must not widen the page on phones) */
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -13,94 +19,125 @@
   min-height: 160px;
   max-height: calc(100dvh - 24px);
   color: var(--ink);
-  background: var(--pane);
-  -webkit-backdrop-filter: blur(var(--pane-blur)) saturate(170%);
-  backdrop-filter: blur(var(--pane-blur)) saturate(170%);
-  border-radius: var(--radius-window);
-  box-shadow: var(--shadow-window);
+  filter: var(--shadow-idle);
+  transform-origin: var(--grip-x, 50%) var(--grip-y, 0);
   transition:
-    box-shadow var(--duration),
-    scale var(--duration) var(--ease-out);
+    rotate 220ms var(--ease-out),
+    scale var(--duration) var(--ease-out),
+    filter var(--duration);
 }
 
-/* the rim: brighter along the top edge, like light falling on glass */
-:host::after,
-:host::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  padding: 1px;
-  border-radius: inherit;
-  pointer-events: none;
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
+:host(:focus) {
+  outline: none;
 }
 
-:host::after {
-  background: var(--rim-fill, linear-gradient(var(--rim), var(--rim-low) 45%));
+/* the desktop itself put the keyboard here, e.g. after opening it */
+:host(:focus-visible) {
+  outline: 3px solid var(--mat-print);
+  outline-offset: 4px;
 }
 
-/* the grip light */
-:host::before {
-  z-index: 2;
-  padding: 2.5px;
-  background: radial-gradient(
-    circle 340px at var(--grip-x, 50%) var(--grip-y, 0px),
-    var(--signal) 10%,
-    transparent
-  );
-  opacity: 0;
-  transition: opacity var(--duration);
+:host(.focused) {
+  filter: var(--shadow-sheet);
+}
+
+:host(:not(.focused)) {
+  --strip-card: color-mix(in oklab, var(--stock) var(--idle-mix), var(--paper));
+  --strip-ink: var(--idle-ink);
 }
 
 :host(.held) {
+  filter: var(--shadow-held);
+  will-change: transform;
   scale: 1.012;
-  box-shadow: var(--shadow-held);
+  rotate: var(--swing, 0deg);
 }
 
-:host(.held)::before {
-  opacity: 1;
+/* weird: every sheet lies a little askew */
+:host(:not(.held, .filled)) {
+  rotate: calc(var(--crooked, 0) * -0.9deg);
+}
+
+:host(:nth-child(even):not(.held, .filled)) {
+  rotate: calc(var(--crooked, 0) * 1.1deg);
+}
+
+:host([hidden]),
+[hidden] {
+  display: none !important;
+}
+
+/* on a phone, the sheets below the top one */
+:host(.covered) {
+  visibility: hidden;
+}
+
+/* laid down on the mat, and picked up again */
+:host(.opening) {
+  animation: lay-down var(--duration) var(--ease-out);
+}
+
+:host(.closing) {
+  animation: pick-up var(--duration) ease-in forwards;
+}
+
+@keyframes lay-down {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) rotate(-1.4deg) scale(1.035);
+  }
+}
+
+@keyframes pick-up {
+  to {
+    opacity: 0;
+    transform: translateY(-22px) rotate(1.6deg) scale(1.04);
+  }
+}
+
+.sheet {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--paper);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--corner)),
+    calc(100% - var(--corner)) 100%,
+    0 100%
+  );
 }
 
 .header {
+  --focus: var(--strip-ink);
+
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 2px;
-  min-height: var(--header-min);
-  padding: calc((var(--header-min) - var(--header-button)) / 2);
-  border-radius: var(--radius-window) var(--radius-window) 0 0;
+  gap: 6px;
+  height: var(--strip);
+  padding: 0 10px 0 8px;
+  color: var(--strip-ink);
+  background: var(--strip-card);
   user-select: none;
   -webkit-user-select: none;
 }
 
-:host(.held) .header {
-  background: radial-gradient(
-    circle 220px at var(--grip-x, 50%) var(--grip-y, 0px),
-    color-mix(in srgb, var(--signal) 34%, transparent),
-    transparent
-  );
-}
-
-.icon,
-.close {
+.icon {
+  flex: none;
+  margin-right: -6px;
   display: grid;
   place-items: center;
-  flex: none;
-  width: var(--header-button);
-  height: var(--header-button);
-  border-radius: 50%;
-  color: var(--ink-soft);
 }
 
-.close:hover {
-  color: var(--ink);
-  background: var(--button-hover);
+/* a sticker, cut out with a white edge */
+.icon app-icon {
+  width: 30px;
+  height: 30px;
+  filter: var(--sticker);
 }
 
 /* the title is the drag handle; no browser panning or zooming on it */
@@ -110,9 +147,13 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  padding: 0 6px;
+  padding: 0 10px;
   cursor: grab;
   touch-action: none;
+}
+
+.title:focus-visible {
+  outline-offset: -5px;
 }
 
 :host(.held) .title {
@@ -122,35 +163,171 @@
 h3 {
   overflow: hidden;
   font-size: var(--text-title);
-  font-weight: 620;
-  font-stretch: var(--stretch-title);
+  font-weight: 760;
+  font-stretch: var(--wide);
+  letter-spacing: -0.005em;
   white-space: nowrap;
   text-overflow: ellipsis;
   visibility: var(--title-visibility, visible);
 }
 
-:host(:not(.focused)) h3 {
-  color: var(--ink-soft);
+/* the buttons are holes punched through the strip: you see the mat */
+.hole {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--mat-print);
+  background: var(--mat);
+  box-shadow:
+    inset 0 2px 2px rgb(0 0 0 / 0.42),
+    0 1px 0 rgb(255 255 255 / 0.45);
+  transition: scale var(--duration) var(--ease-out);
+}
+
+.hole app-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* the holes are small, the area that takes a click isn't */
+.hole::before {
+  content: '';
+  position: absolute;
+  inset: -9px -3px;
+}
+
+.hole:hover {
+  scale: 1.16;
+}
+
+.hole:active {
+  scale: 0.94;
+}
+
+.hole:focus-visible {
+  outline-width: 3px;
+  outline-offset: 1px;
+}
+
+.hint {
+  display: none;
+  position: absolute;
+  inset: var(--strip) 0 auto;
+  z-index: 2;
+  padding: 7px 12px;
+  font-size: var(--text-small);
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.header:has(.title:focus-visible) + .hint {
+  display: block;
 }
 
 .content {
   flex: 1;
   display: flex;
   flex-direction: column;
+  min-height: 0;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  background: var(--pane-content);
-  border-radius: 0 0 var(--radius-window) var(--radius-window);
+  container: content / inline-size;
+}
+
+/* the folded corner, and the edges, to pull at */
+.fold {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--corner);
+  height: var(--corner);
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--stock), #000 10%) 50%,
+    transparent 50.5%
+  );
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.fold::before {
+  content: '';
+  position: absolute;
+  inset: -8px 0 0 -8px;
+}
+
+.fold:hover {
+  background: linear-gradient(135deg, var(--stock) 50%, transparent 50.5%);
+}
+
+.edge {
+  position: absolute;
+  touch-action: none;
+}
+
+.edge.right {
+  inset: var(--strip) -5px var(--corner) auto;
+  width: 9px;
+  cursor: ew-resize;
+}
+
+.edge.bottom {
+  inset: auto var(--corner) -5px 0;
+  height: 9px;
+  cursor: ns-resize;
 }
 
 @media (pointer: coarse) {
-  .header {
-    min-height: max(var(--header-min), 56px);
+  :host {
+    --strip: 52px;
+    --corner: 26px;
   }
 
-  .icon,
-  .close {
-    width: 44px;
-    height: 44px;
+  .header {
+    gap: 10px;
+    padding-right: 12px;
+  }
+
+  .hole {
+    width: 34px;
+    height: 34px;
+  }
+
+  .hole::before {
+    inset: -9px -5px;
+  }
+}
+
+/* one sheet at a time: nothing to drag, fill or resize */
+@media (max-width: 640px), (max-height: 460px) {
+  .title {
+    cursor: default;
+    touch-action: auto;
+  }
+
+  .fill,
+  .fold,
+  .edge {
+    display: none;
+  }
+
+  .sheet {
+    clip-path: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host(.held) {
+    rotate: 0deg;
+  }
+
+  :host(.opening),
+  :host(.closing) {
+    animation-name: none;
   }
 }
