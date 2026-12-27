@@ -3,6 +3,7 @@ import {
   center,
   expect,
   mouseDrag,
+  openApp,
   openDesktop,
   savedPosition,
   windowState
@@ -139,6 +140,34 @@ test('closing the last window forgets the app position', async ({ page }) => {
   await expect(page.locator('notes-app')).toHaveCount(0)
   expect(await savedPosition(page, 'notes-app')).toBeNull()
 })
+
+/** How much of a window is outside the browser window, in px */
+const outside = async (page, locator) => {
+  const { x, y, width, height } = await windowState(locator)
+  const viewport = page.viewportSize()
+  return Math.max(
+    -x,
+    -y,
+    x + width - viewport.width,
+    y + height - viewport.height
+  )
+}
+
+for (const [device, size] of [
+  ['phone', { width: 390, height: 844 }],
+  ['laptop', { width: 1280, height: 720 }]
+]) {
+  test(`new windows open in full view on a ${device}`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await openDesktop(page)
+
+    for (const app of ['notes', 'about', 'notes', 'notes', 'notes'])
+      await openApp(page, app)
+
+    for (const win of await page.locator('notes-app, about-app').all())
+      expect(await outside(page, win)).toBeLessThanOrEqual(0)
+  })
+}
 
 test('windows stay in reach when the browser window shrinks', async ({
   page

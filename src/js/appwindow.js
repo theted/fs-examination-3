@@ -45,6 +45,15 @@ const savePositions = (tag) => {
   else storage.remove(tag)
 }
 
+/**
+ * Bring a number into a range by starting over from the beginning, so a row
+ * of offset windows continues at the other side instead of piling up
+ */
+const wrap = (value, min, max) => {
+  if (value <= max) return Math.max(min, value)
+  return max <= min ? min : min + ((value - min) % (max - min))
+}
+
 export default class AppWindow extends HTMLElement {
   static observedAttributes = ['x', 'y']
 
@@ -162,6 +171,18 @@ export default class AppWindow extends HTMLElement {
   /** @returns {{x: number, y: number}} where the window is */
   get position() {
     return { x: this.#x, y: this.#y }
+  }
+
+  /**
+   * Move a newly opened window so all of it is in view, above the dock
+   */
+  fitOnScreen() {
+    const margin = 8
+    const dock = 84
+    const maxX = window.innerWidth - this.offsetWidth - margin
+    const maxY = window.innerHeight - this.offsetHeight - dock
+    this.moveTo(wrap(this.#x, margin, maxX), wrap(this.#y, margin, maxY))
+    this.#savePosition()
   }
 
   attributeChangedCallback(name, oldValue, value) {

@@ -87,13 +87,16 @@ export default class AppIcons extends HTMLElement {
    */
   createApp(app, x, y) {
     const tag = `${app}-app`
-    if (x === undefined || y === undefined) [x, y] = this.#nextPosition(tag)
+    const isNew = x === undefined || y === undefined
+    if (isNew) [x, y] = this.#nextPosition(tag)
 
     // position the window before it is connected, so it does not start centered
     const win = document.createElement(tag)
     win.setAttribute('x', x)
     win.setAttribute('y', y)
     document.body.append(win)
+
+    if (isNew) win.fitOnScreen()
   }
 
   /**
