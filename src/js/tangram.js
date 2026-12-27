@@ -72,7 +72,7 @@ const round = (n) => Math.round(n * 1000) / 1000
 export default class TangramApp extends AppWindow {
   #figure
   #places = [] // of each piece; null while it is in the tray
-  #selected = 0 // the piece that "Turn" and "Flip" are for
+  #selected = null // the piece that "Turn" and "Flip" are for
   #isLaid = false
   #isWide = true
   #view = wide // what the board shows, in units
@@ -145,6 +145,8 @@ export default class TangramApp extends AppWindow {
       .setAttribute('d', outline(this.#figure.solution))
     this.#isLaid = this.#check()
     this.#setStatus(this.#isLaid ? this.#praise() : help)
+    this.#selected = null
+    for (const piece of this.#elements) piece.middle = null
     this.#draw()
     this.#showProgress()
     this._saveView()
@@ -263,6 +265,7 @@ export default class TangramApp extends AppWindow {
 
   #select(i) {
     this.#selected = i
+    this.#buttons.turn.disabled = i === null
     this.#buttons.flip.disabled = i !== flippable
     this.#elements.forEach(({ element }, other) =>
       element.classList.toggle('selected', other === i)

@@ -8,14 +8,18 @@
 .table {
   flex: 1;
   display: grid;
-  min-height: 0;
+  min-height: 240px;
+}
+
+.side {
+  flex: none;
 }
 
 .board {
   display: block;
   width: 100%;
   height: min(405px, calc(100dvh - 380px));
-  min-height: 240px;
+  min-height: 0;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -98,7 +102,13 @@
   transition: none;
 }
 
-.piece:focus-visible path {
+/* the piece that the buttons are for */
+.board:not(.laid) .selected path {
+  stroke: var(--ink);
+  stroke-width: 0.06;
+}
+
+.board .piece:focus-visible path {
   stroke: var(--focus);
   stroke-width: 0.14;
 }
@@ -163,6 +173,41 @@
 
   .thumb svg {
     max-height: 38px;
+  }
+}
+
+/* a phone on its side: everything next to the table */
+@media (max-height: 460px) {
+  .content {
+    flex-direction: row;
+  }
+
+  .table {
+    min-height: 0;
+  }
+
+  .side {
+    width: 320px;
+    overflow: hidden auto;
+    border-left: 1px solid var(--hairline);
+  }
+
+  .actions,
+  .status,
+  .figures {
+    padding-inline: 14px;
+  }
+
+  .button {
+    padding: 0 14px;
+  }
+
+  .figures {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .thumb svg {
+    max-height: 32px;
   }
 }
 

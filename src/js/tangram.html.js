@@ -13,6 +13,7 @@ export default template(/* html */ `
       <g class="pieces"></g>
     </svg>
   </div>
+  <div class="side">
   <p class="status" role="status"></p>
   <div class="actions">
     <button class="button primary" name="next" type="button">Next figure</button>
@@ -23,4 +24,5 @@ export default template(/* html */ `
     <button class="button" name="restart" type="button">Start over</button>
   </div>
   <div class="figures" role="group" aria-label="Figures"></div>
+  </div>
 `)
