@@ -235,6 +235,17 @@ test('a note without a title is kept as a draft', async ({ page }) => {
   await expect(notes.locator('textarea[name="note"]')).toHaveValue('')
 })
 
+test('a new note that was erased again leaves no draft', async ({ page }) => {
+  const notes = page.locator('notes-app')
+  await notes.locator('button[name="new"]').click()
+  await notes.locator('textarea[name="note"]').fill('never mind')
+  await notes.locator('textarea[name="note"]').fill('')
+  await notes.locator('button[name="close"]').click()
+
+  await notes.locator('button[name="new"]').click()
+  await expect(notes.locator('.status')).toBeEmpty()
+})
+
 test('two windows on the same notes do not lose each other’s work', async ({
   page
 }) => {

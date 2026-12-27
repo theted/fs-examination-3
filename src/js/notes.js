@@ -148,7 +148,8 @@ export default class NotesApp extends AppWindow {
       addTo(bin, 'app-icon').setAttribute('img', 'bin')
       bin.addEventListener('click', () => this.#delete(title))
       row.addEventListener('keydown', (event) => {
-        if (event.key === 'Delete') this.#delete(title)
+        if (event.key === 'Delete' || event.key === 'Backspace')
+          this.#delete(title)
         const step = { ArrowUp: -1, ArrowDown: 1 }[event.key]
         const next = step && this.#list.querySelectorAll('.note')[i + step]
         if (!next) return
