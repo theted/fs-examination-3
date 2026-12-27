@@ -120,7 +120,7 @@ export default class SnowflakeApp extends AppWindow {
     })
     this.#clear.addEventListener('click', () => {
       removeFlakes()
-      this.#showFlakes('The mat is clear again')
+      this.#showFlakes('The snowflakes are off the mat')
     })
     find('[name="save"]').addEventListener('click', () => this.#save())
 
