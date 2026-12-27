@@ -128,3 +128,7 @@ export const loadWindows = (tag) => {
 
 compact.addEventListener('change', windowsChanged)
 window.addEventListener('resize', windowsChanged)
+// a dock that hides leaves more room for the windows
+storage.subscribe(({ key }) => {
+  if (key === 'settings-autoHide') windowsChanged()
+})
