@@ -1,79 +1,55 @@
 /**
- * Notes module
+ * Notes: a list of notes, an editor, and the pile of deleted notes. See
+ * notes-store.js for how they are saved.
  */
 import notesCss from '../css/components/notes.css?inline'
 import AppWindow from './appwindow.js'
-import storage from './storage.js'
 import htmlTemplate from './notes.html.js'
-import { addTo, safify, stylesheet } from './helpers.js'
+import { addTo, stylesheet } from './helpers.js'
+import {
+  daysKept,
+  deleteNote,
+  emptyDeleted,
+  isDeleted,
+  loadDeleted,
+  loadDraft,
+  loadNotes,
+  noteText,
+  onNotesChange,
+  prepareNotes,
+  putBack,
+  removeDraft,
+  saveDraft,
+  saveNote
+} from './notes-store.js'
 
 const sheet = stylesheet(notesCss)
 
-// the notes everyone used to start with; they only stay on the list for
-// someone who wrote something in them
-const oldDefaultNotes = ['Foo', 'Bar', 'Ny notering']
-
-/** @returns {string[]} titles of all saved notes */
-const loadNotes = () =>
-  storage.getList('notes')?.filter((title) => typeof title === 'string') ??
-  oldDefaultNotes.filter(
-    (title) => storage.get(noteKey(title)) || storage.get(legacyNoteKey(title))
-  )
-
-/** @param {string[]} titles */
-const saveNotes = (titles) => {
-  storage.setJSON('notes', titles)
-  storage.announce('notes')
+/** The buttons each page of the pad has */
+const buttons = {
+  list: ['pile', 'new'],
+  editor: ['close', 'save'],
+  pile: ['empty', 'close']
 }
 
-/** Text that could not be saved as a note yet, e.g. for lack of a title */
-const draftKey = 'notes-draft'
+/** How a note starts, to show next to its title */
+const excerpt = (text) => (text ?? '').trim().split('\n', 1)[0].slice(0, 80)
 
-/**
- * Storage key for a note's content. The whole title is percent-encoded, so
- * different titles (å/ä/ö included) never share a key.
- */
-export const noteKey = (title) => `note-${encodeURIComponent(title)}`
-
-/** The key notes were saved under before titles were encoded */
-const legacyNoteKey = (title) => `note-${safify(title)}`
-
-/**
- * One-off move of note contents from the old, lossy keys to the new ones.
- * Titles that used to share a key (the earlier data loss) each get a copy
- * of what is stored there. Old keys are removed only after all are copied.
- */
-const migrateNoteKeys = () => {
-  if (storage.get('notes-keys-v2')) return
-  const legacyKeys = new Set()
-  for (const title of loadNotes()) {
-    const legacy = legacyNoteKey(title)
-    const content = storage.get(legacy)
-    if (content === null) continue
-    legacyKeys.add(legacy)
-    if (storage.get(noteKey(title)) === null)
-      storage.set(noteKey(title), content)
-  }
-  for (const key of legacyKeys) {
-    // a legacy key can equal a new key (plain ASCII, no spaces); keep those
-    const isNewKey = loadNotes().some((title) => noteKey(title) === key)
-    if (!isNewKey) storage.remove(key)
-  }
-  storage.set('notes-keys-v2', 'true')
-}
+const countNotes = (count) =>
+  `${count} deleted ${count === 1 ? 'note' : 'notes'}`
 
 export default class NotesApp extends AppWindow {
+  #page = 'list' // one of `buttons`
   #currentNote = null // title of the note being edited, null for a new note
   #edited = false // has changes that are not saved yet
+  #undoable = null // the note that was deleted just now
   #unsubscribe
   #list
   #editor
   #titleInput
   #contentInput
-  #saveButton
-  #newButton
-  #closeButton
   #status
+  #buttons
 
   constructor() {
     super()
@@ -81,18 +57,31 @@ export default class NotesApp extends AppWindow {
     this._addStyles(sheet)
     this._contentElem.append(htmlTemplate.content.cloneNode(true))
 
-    this.#list = this.shadowRoot.querySelector('#notes-list')
-    this.#editor = this.shadowRoot.querySelector('#notes-edit')
-    this.#titleInput = this.shadowRoot.querySelector('input[name="title"]')
-    this.#contentInput = this.shadowRoot.querySelector('textarea[name="note"]')
-    this.#saveButton = this.shadowRoot.querySelector('button[name="save"]')
-    this.#newButton = this.shadowRoot.querySelector('button[name="new"]')
-    this.#closeButton = this.shadowRoot.querySelector('button[name="close"]')
-    this.#status = this.shadowRoot.querySelector('.status')
+    const find = (selector) => this._contentElem.querySelector(selector)
+    this.#list = find('#notes-list')
+    this.#editor = find('#notes-edit')
+    this.#titleInput = find('input[name="title"]')
+    this.#contentInput = find('textarea[name="note"]')
+    this.#status = find('.status')
+    this.#buttons = Object.fromEntries(
+      [...find('#notes-controls').querySelectorAll('button')].map((button) => [
+        button.name,
+        button
+      ])
+    )
 
-    this.#saveButton.addEventListener('click', () => this.save())
-    this.#closeButton.addEventListener('click', () => this.showList())
-    this.#newButton.addEventListener('click', () => this.newNote())
+    const { pile, undo, empty, close, save } = this.#buttons
+    save.addEventListener('click', () => this.save())
+    close.addEventListener('click', () => this.showList())
+    this.#buttons.new.addEventListener('click', () => this.newNote())
+    pile.addEventListener('click', () => this.showPile())
+    undo.addEventListener('click', () => this.#putBack(this.#undoable))
+    empty.addEventListener('click', () => this.#emptyPile())
+    find('[name="delete"]').addEventListener('click', () => {
+      // with the last edits, or the draft
+      this.#keepEdits()
+      this.#delete(this.#currentNote)
+    })
 
     // any edit makes "Saved" out of date
     this.#editor.addEventListener('input', () => {
@@ -100,17 +89,15 @@ export default class NotesApp extends AppWindow {
       this.#setStatus('')
     })
 
-    migrateNoteKeys()
+    prepareNotes()
     this.showList()
   }
 
   connectedCallback() {
     super.connectedCallback()
     window.addEventListener('pagehide', this.#keepEdits)
-    // another Notes window added, renamed or changed a note
-    this.#unsubscribe ??= storage.subscribe(({ key }) => {
-      if (key === 'notes') this.#refresh()
-    })
+    // another Notes window added, renamed, changed or deleted a note
+    this.#unsubscribe ??= onNotesChange(() => this.#refresh())
   }
 
   disconnectedCallback() {
@@ -132,47 +119,144 @@ export default class NotesApp extends AppWindow {
     this.#keepEdits()
     this.#currentNote = null
     this.setTitle('Notes')
+    this.#showPage('list')
     this.#showTitles()
-    this.#showEditor(false)
   }
 
   #showTitles() {
-    const notes = loadNotes()
-    if (notes.length === 0) {
-      this.#list.replaceChildren()
-      addTo(
-        this.#list,
-        'p',
-        'No notes yet. What you write stays in this browser.',
-        'empty'
-      )
-      return
-    }
-
-    const list = document.createElement('ul')
-    list.classList.add('list')
-    for (const title of notes) {
-      const note = addTo(addTo(list, 'li'), 'button', title, 'note')
+    const rows = loadNotes().map((title, i) => {
+      const row = document.createElement('li')
+      const note = addTo(row, 'button', title, 'note')
       note.type = 'button'
       // the first line of the note, shown next to its title (notes.css)
-      const [firstLine] = (storage.get(noteKey(title)) ?? '')
-        .trim()
-        .split('\n', 1)
-      note.dataset.excerpt = firstLine.slice(0, 80)
+      note.dataset.excerpt = excerpt(noteText(title))
       note.addEventListener('click', () => this.openNote(title))
+
+      const bin = addTo(row, 'button', '', 'bin')
+      bin.type = 'button'
+      bin.title = 'Delete note'
+      bin.ariaLabel = `Delete ${title}`
+      addTo(bin, 'app-icon').setAttribute('img', 'bin')
+      bin.addEventListener('click', () => this.#delete(title))
+      row.addEventListener('keydown', (event) => {
+        if (event.key === 'Delete') this.#delete(title)
+        const step = { ArrowUp: -1, ArrowDown: 1 }[event.key]
+        const next = step && this.#list.querySelectorAll('.note')[i + step]
+        if (!next) return
+        event.preventDefault()
+        next.focus()
+      })
+      return row
+    })
+    this.#showRows(rows, 'No notes yet. What you write stays in this browser.')
+  }
+
+  /** @param {HTMLLIElement[]} rows */
+  #showRows(rows, ifEmpty) {
+    this.#list.replaceChildren()
+    if (rows.length > 0) addTo(this.#list, 'ul', '', 'list').append(...rows)
+    else addTo(this.#list, 'p', ifEmpty, 'empty')
+
+    const deleted = loadDeleted().length
+    const { pile, undo } = this.#buttons
+    pile.textContent = countNotes(deleted)
+    // next to "Undo" there is no room for it, nor need
+    pile.classList.toggle(
+      'hidden',
+      this.#page !== 'list' || !deleted || Boolean(this.#undoable)
+    )
+    undo.classList.toggle('hidden', !this.#undoable)
+  }
+
+  /**
+   * Show the deleted notes, the last one on top
+   */
+  showPile() {
+    this.setTitle('Deleted notes')
+    this.#showPage('pile')
+    this.#setStatus(`Kept for ${daysKept} days`)
+    this.#showDeleted()
+    this.#list.querySelector('button')?.focus()
+  }
+
+  #showDeleted() {
+    const rows = loadDeleted()
+      .toReversed()
+      .map((note) => {
+        const row = document.createElement('li')
+        const title = addTo(row, 'span', note.title, 'note')
+        title.classList.add('deleted')
+        title.dataset.excerpt = excerpt(note.content)
+        const button = addTo(row, 'button', 'Put back', 'put-back')
+        button.type = 'button'
+        button.ariaLabel = `Put back ${note.title}`
+        button.addEventListener('click', () => this.#putBack(note))
+        return row
+      })
+    this.#showRows(rows, 'No deleted notes.')
+    this.#buttons.empty.classList.toggle('hidden', rows.length === 0)
+  }
+
+  /**
+   * Take a note off the list; "Undo", or the pile, brings it back
+   * @param {string|null} title - null for the unsaved draft
+   */
+  #delete(title) {
+    if (title === null && !loadDraft()) return this.showList() // it's empty
+    this.#currentNote = null
+    const note = deleteNote(title)
+    this.showList()
+    if (!note) {
+      this.#setStatus('Not deleted: the browser’s storage is full')
+      return
     }
-    this.#list.replaceChildren(list)
+    this.#undoable = note
+    this.#showTitles()
+    this.#setStatus(`“${note.title}” is deleted`)
+    this.#buttons.undo.focus({ preventScroll: true })
+  }
+
+  /** @param {DeletedNote} note */
+  #putBack(note) {
+    const title = putBack(note)
+    this.showList()
+    this.#setStatus(
+      title ? `“${title}” is back` : `“${note.title}” could not be put back`
+    )
+    const index = loadNotes().indexOf(title)
+    this.#list.querySelectorAll('.note')[index]?.focus()
+  }
+
+  /** Ask first: this is the one thing that can't be undone */
+  #emptyPile() {
+    const { empty } = this.#buttons
+    if (empty.dataset.sure) {
+      emptyDeleted()
+      this.showList()
+      this.#setStatus('Deleted for good')
+      this.#buttons.new.focus()
+      return
+    }
+    empty.dataset.sure = 'true'
+    empty.textContent = 'Yes, delete'
+    this.#setStatus(`Delete ${loadDeleted().length} for good?`)
   }
 
   /**
    * Catch up with a change made in another Notes window
    */
   #refresh() {
+    if (this.#page === 'pile') return this.#showDeleted()
+    if (this.#undoable && !isDeleted(this.#undoable)) {
+      this.#undoable = null
+      this.#setStatus('')
+    }
     this.#showTitles()
-    if (!this.#currentNote || this.#edited) return
+    const note = this.#currentNote
+    if (note === null || this.#edited) return
     // (a note that was renamed over there stays readable here)
-    this.#contentInput.value =
-      storage.get(noteKey(this.#currentNote)) ?? this.#contentInput.value
+    if (noteText(note) !== null) this.#contentInput.value = noteText(note)
+    else if (loadDeleted().some(({ title }) => title === note)) this.showList()
   }
 
   /**
@@ -183,9 +267,9 @@ export default class NotesApp extends AppWindow {
     this.#keepEdits()
     this.#currentNote = title
     this.#titleInput.value = title
-    this.#contentInput.value = storage.get(noteKey(title)) ?? ''
+    this.#contentInput.value = noteText(title) ?? ''
     this.setTitle(title)
-    this.#showEditor(true)
+    this.#showPage('editor')
   }
 
   /**
@@ -193,12 +277,12 @@ export default class NotesApp extends AppWindow {
    */
   newNote() {
     this.#keepEdits()
-    const draft = storage.getJSON(draftKey)
+    const draft = loadDraft()
     this.#currentNote = null
     this.#titleInput.value = draft?.title ?? ''
     this.#contentInput.value = draft?.content ?? ''
     this.setTitle('New note')
-    this.#showEditor(true)
+    this.#showPage('editor')
     if (draft) this.#setStatus('Unsaved note from last time')
     this.#titleInput.focus()
   }
@@ -237,20 +321,10 @@ export default class NotesApp extends AppWindow {
    */
   #store(title) {
     const previous = this.#currentNote
-    const saved = storage.set(noteKey(title), this.#contentInput.value)
-    if (saved && previous === null) storage.remove(draftKey)
-    if (saved && previous !== null && previous !== title)
-      storage.remove(noteKey(previous))
-
     this.#currentNote = title
     this.#edited = false
-
-    // put the title on the list, also if another window renamed it meanwhile
-    const notes = loadNotes().filter(
-      (note) => note !== previous || note === title
-    )
-    if (!notes.includes(title)) notes.push(title)
-    saveNotes(notes)
+    const saved = saveNote(title, this.#contentInput.value, previous)
+    if (saved && previous === null) removeDraft()
     return saved
   }
 
@@ -266,7 +340,9 @@ export default class NotesApp extends AppWindow {
     const taken = title !== this.#currentNote && loadNotes().includes(title)
     if (title && !taken) this.#store(title)
     else if (this.#currentNote) this.#store(this.#currentNote)
-    else storage.setJSON(draftKey, { title, content: this.#contentInput.value })
+    else if (title || this.#contentInput.value)
+      saveDraft({ title, content: this.#contentInput.value })
+    else removeDraft()
   }
 
   #setStatus(text) {
@@ -274,16 +350,19 @@ export default class NotesApp extends AppWindow {
   }
 
   /**
-   * Switch between the editor and the list
-   * @param {boolean} editing
+   * Turn to a page of the pad
+   * @param {string} page - one of `buttons`
    */
-  #showEditor(editing) {
+  #showPage(page) {
+    this.#page = page
+    this.#undoable = null
     this.#setStatus('')
-    this.#list.classList.toggle('hidden', editing)
-    this.#editor.classList.toggle('hidden', !editing)
-    this.#newButton.classList.toggle('hidden', editing)
-    this.#saveButton.classList.toggle('hidden', !editing)
-    this.#closeButton.classList.toggle('hidden', !editing)
+    this.#list.classList.toggle('hidden', page === 'editor')
+    this.#editor.classList.toggle('hidden', page !== 'editor')
+    for (const [name, button] of Object.entries(this.#buttons))
+      button.classList.toggle('hidden', !buttons[page].includes(name))
+    this.#buttons.empty.textContent = 'Delete for good'
+    delete this.#buttons.empty.dataset.sure
   }
 }
 
