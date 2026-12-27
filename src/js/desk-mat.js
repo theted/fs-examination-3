@@ -8,6 +8,7 @@ import matCss from '../css/components/mat.css?inline'
 import { edge, margin, pageSize, square } from './desk.js'
 import { showFlakes } from './flakes.js'
 import { stylesheet, template } from './helpers.js'
+import { showFigures } from './mat-figures.js'
 
 const sheet = stylesheet(matCss)
 
@@ -122,6 +123,7 @@ export default class DeskMat extends HTMLElement {
         <div class="mat">
           <div class="drawing"></div>
           <p class="name">Personal <br>web desktop</p>
+          <div class="figures" aria-hidden="true"></div>
           <div class="flakes" aria-hidden="true"></div>
           <span class="extent across" hidden></span>
           <span class="extent down" hidden></span>
@@ -133,6 +135,7 @@ export default class DeskMat extends HTMLElement {
     this.#across = this.shadowRoot.querySelector('.across')
     this.#down = this.shadowRoot.querySelector('.down')
     this.#cut = this.shadowRoot.querySelector('.cut')
+    showFigures(this.shadowRoot.querySelector('.figures'))
     showFlakes(this.shadowRoot.querySelector('.flakes'))
   }
 

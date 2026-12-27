@@ -233,13 +233,17 @@ button:focus-visible {
 
   li {
     flex: 1 1 0;
-    min-width: 60px;
+    min-width: 50px;
   }
 
   a {
     flex: 1;
     width: auto;
     padding-inline: 0;
+  }
+
+  .link-name {
+    font-stretch: var(--narrow);
   }
 
   .clock {

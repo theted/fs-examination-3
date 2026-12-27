@@ -23,6 +23,7 @@ export default {
     chatHost && 'chat',
     'notes',
     'snowflake',
+    'tangram',
     'settings',
     'about'
   ].filter(Boolean),

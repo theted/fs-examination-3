@@ -30,6 +30,8 @@ test('the about window is all in view on a small laptop', async ({ page }) => {
 const apps = [
   ['memory', 'Memory game'],
   ['notes', 'Notes'],
+  ['snowflake', 'Snowflake'],
+  ['tangram', 'Tangram'],
   ['settings', 'Settings'],
   ['about', 'Personal web desktop!']
 ]

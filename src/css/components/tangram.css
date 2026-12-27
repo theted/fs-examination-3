@@ -1,0 +1,180 @@
+/**
+ * Tangram: seven pieces of card on squared paper
+ */
+:host {
+  --window-width: 600px;
+}
+
+.table {
+  flex: 1;
+  display: grid;
+  min-height: 0;
+}
+
+.board {
+  display: block;
+  width: 100%;
+  height: min(405px, calc(100dvh - 380px));
+  min-height: 240px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* in a window with a size of its own the table takes the room there is */
+:host(.sized) .board {
+  height: 100%;
+}
+
+#grid path {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 0.045;
+}
+
+/* (the thin line hides the seams between the pieces it is made of) */
+.figure {
+  fill: var(--ink);
+  stroke: var(--ink);
+  stroke-width: 0.04;
+  opacity: 0.88;
+}
+
+.red {
+  fill: var(--card-red);
+}
+
+.yellow {
+  fill: var(--card-yellow);
+}
+
+.blue {
+  fill: var(--card-blue);
+}
+
+.pink {
+  fill: var(--card-pink);
+}
+
+.orange {
+  fill: var(--card-orange);
+}
+
+.mint {
+  fill: var(--card-mint);
+}
+
+.lilac {
+  fill: var(--card-lilac);
+}
+
+.piece {
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+  filter: drop-shadow(0 0.04px 0.03px rgb(3 24 20 / 0.45));
+  transition: transform 220ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* nothing of it peeks out from under the finished pieces */
+.laid .figure {
+  display: none;
+}
+
+/* the invisible edge makes a small piece easier to get hold of */
+.piece path {
+  stroke: transparent;
+  stroke-width: 0.3;
+  stroke-linejoin: round;
+}
+
+.turned {
+  transition: transform 220ms var(--ease-out);
+}
+
+.piece.held {
+  cursor: grabbing;
+  filter: drop-shadow(0 0.22px 0.14px rgb(3 24 20 / 0.4));
+  transition: none;
+}
+
+.piece:focus-visible path {
+  stroke: var(--focus);
+  stroke-width: 0.14;
+}
+
+.status {
+  min-height: 1.45em;
+  padding: 12px 20px 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 20px 14px;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  padding: 8px 24px 12px 14px;
+  border-top: 1px solid var(--hairline);
+}
+
+.thumb {
+  display: grid;
+  padding: 3px;
+}
+
+.thumb svg {
+  display: block;
+  width: 100%;
+  max-height: 48px;
+}
+
+.thumb:hover {
+  background: var(--paper-low);
+}
+
+.thumb[aria-pressed='true'] {
+  background: var(--paper-low);
+  box-shadow: inset 0 -3px 0 var(--selected-tab, var(--stock));
+}
+
+@container content (max-width: 480px) {
+  .status {
+    padding: 8px 14px 0;
+    font-size: var(--text-small);
+  }
+
+  .actions {
+    padding: 8px 14px 10px;
+  }
+
+  .button {
+    padding: 0 14px;
+  }
+
+  .figures {
+    grid-template-columns: repeat(6, 1fr);
+    padding: 4px 14px 8px;
+  }
+
+  .thumb svg {
+    max-height: 38px;
+  }
+}
+
+/* another shape of table: the pieces are there at once */
+.still .piece,
+.still .turned {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece,
+  .turned {
+    transition: none;
+  }
+}

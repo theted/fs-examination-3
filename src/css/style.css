@@ -51,11 +51,13 @@
   --card-pink: #ff9ec0;
   --card-lilac: #b8a5f5;
   --card-orange: #ffa245;
+  --card-mint: #7ddba3;
   --card-ink: #17252b;
   --stock-memory: var(--card-red);
   --stock-notes: var(--card-yellow);
   --stock-settings: var(--card-blue);
   --stock-snowflake: var(--card-lilac);
+  --stock-tangram: var(--card-mint);
   --stock-about: var(--card-pink);
   --stock-chat: var(--card-orange);
   --stock: var(--card-yellow);
@@ -143,6 +145,7 @@
   --stock-about: var(--stock);
   --stock-chat: var(--stock);
   --stock-snowflake: var(--stock);
+  --stock-tangram: var(--stock);
   --idle-mix: 100%;
   --idle-ink: #17252b;
   --shadow-sheet: none;
@@ -172,6 +175,7 @@
   --card-pink: #6fe3ff;
   --card-lilac: #ff7d6b;
   --card-orange: #c79bff;
+  --card-mint: #ffb3f1;
   --card-ink: #2c0655;
   --idle-ink: #3a0a6b;
   --crooked: 1;
