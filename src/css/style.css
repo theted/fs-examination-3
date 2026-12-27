@@ -58,6 +58,7 @@
   --stock-settings: var(--card-blue);
   --stock-snowflake: var(--card-lilac);
   --stock-tangram: var(--card-mint);
+  --stock-measure: #d9ee3f;
   --stock-about: var(--card-pink);
   --stock-chat: var(--card-orange);
   --stock: var(--card-yellow);
@@ -71,6 +72,11 @@
   --steel-ink: #1d2b31;
   --steel-soft: #46565c;
   --steel-hover: rgb(255 255 255 / 0.55);
+
+  /* fluorescent acrylic, see measure.css */
+  --acrylic: rgb(226 247 66 / 0.56);
+  --acrylic-edge: rgb(240 255 130 / 0.9);
+  --acrylic-ink: #17252b;
 
   /* depth: paper lies almost flat, and throws a longer shadow when lifted */
   --shadow-sheet: drop-shadow(0 1px 0 rgb(3 24 20 / 0.35))
@@ -132,10 +138,14 @@
   --steel-soft: #b9c4c6;
   --steel-hover: rgb(255 255 255 / 0.12);
   --shadow-bit: 0 1px 0 rgb(0 0 0 / 0.5), 0 2px 3px rgb(0 0 0 / 0.3);
+  --acrylic: rgb(226 247 66 / 0.68);
 }
 
 /* tracing paper: plain, flat and without titles */
 :root[data-theme='minimal'] {
+  --acrylic: rgb(255 255 255 / 0.5);
+  --acrylic-edge: rgb(255 255 255 / 0.9);
+  --reading: #fafcfb;
   --paper: rgb(250 252 251 / 0.9);
   --paper-low: rgb(214 224 220 / 0.6);
   --stock: rgb(250 252 251 / 0.62);
@@ -177,6 +187,9 @@
   --card-orange: #c79bff;
   --card-mint: #ffb3f1;
   --card-ink: #2c0655;
+  --acrylic: rgb(111 227 255 / 0.55);
+  --acrylic-edge: rgb(190 244 255 / 0.95);
+  --acrylic-ink: #2c0655;
   --idle-ink: #3a0a6b;
   --crooked: 1;
 }

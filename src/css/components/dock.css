@@ -210,6 +210,17 @@ button:focus-visible {
   }
 }
 
+/* a narrow page, but not a phone: every app still fits */
+@media (max-width: 780px) {
+  a {
+    width: 68px;
+  }
+
+  .link-name {
+    font-stretch: var(--narrow);
+  }
+}
+
 @media (max-width: 640px), (max-height: 460px) {
   :host {
     left: 8px;
@@ -233,7 +244,7 @@ button:focus-visible {
 
   li {
     flex: 1 1 0;
-    min-width: 50px;
+    min-width: 46px;
   }
 
   a {

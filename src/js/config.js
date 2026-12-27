@@ -24,9 +24,12 @@ export default {
     'notes',
     'snowflake',
     'tangram',
+    'measure',
     'settings',
     'about'
   ].filter(Boolean),
+  // things you take out and put away, instead of opening windows of them
+  tools: ['measure'],
   availableMats: ['mat-green', 'mat-blue', 'mat-rose', 'mat-slate'],
   availableThemes: ['light', 'dark', 'minimal', 'weird'],
   availableOptions: {

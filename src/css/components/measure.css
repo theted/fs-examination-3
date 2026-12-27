@@ -1,0 +1,190 @@
+/**
+ * The measuring tool: fluorescent acrylic. It is clear, so you see what you
+ * measure, and its cut edges are brighter than its face.
+ */
+[hidden] {
+  display: none !important;
+}
+
+.tool {
+  position: fixed;
+  inset: 0;
+  z-index: 880; /* over the windows, under the dock */
+  pointer-events: none;
+}
+
+.drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 1px rgb(3 24 20 / 0.32))
+    drop-shadow(0 6px 7px rgb(3 24 20 / 0.24));
+}
+
+.held .drawing {
+  filter: drop-shadow(0 3px 2px rgb(3 24 20 / 0.2))
+    drop-shadow(0 14px 14px rgb(3 24 20 / 0.28));
+}
+
+.acrylic {
+  fill: var(--acrylic);
+  stroke: var(--acrylic-edge);
+  stroke-width: 2;
+}
+
+.protractor {
+  opacity: 0.86;
+}
+
+.strip {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+
+.held .strip {
+  cursor: grabbing;
+}
+
+.marks,
+.half,
+.level {
+  fill: none;
+  stroke: var(--acrylic-ink);
+}
+
+.half {
+  stroke-dasharray: 6 4;
+  opacity: 0.4;
+}
+
+.level {
+  stroke-dasharray: 5 3;
+}
+
+/* the angle, over the ruler */
+.sweep {
+  fill: rgb(255 255 255 / 0.5);
+  stroke: var(--acrylic-ink);
+}
+
+/* light comes out at the edge */
+.shine {
+  stroke: #fff;
+  stroke-width: 1.5;
+  opacity: 0.75;
+}
+
+text {
+  fill: var(--acrylic-ink);
+  font-size: 13px;
+  font-weight: 760;
+  font-stretch: var(--narrow);
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* a hole drilled where it measures from, and one where it measures to */
+.end {
+  position: absolute;
+  top: -22px;
+  left: -22px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
+}
+
+.end::before {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border: 2px solid var(--acrylic-ink);
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--acrylic-ink) 0 0) center / 1px 100% no-repeat,
+    linear-gradient(var(--acrylic-ink) 0 0) center / 100% 1px no-repeat;
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.85);
+  transition: scale var(--duration) var(--ease-out);
+}
+
+.end:hover::before {
+  scale: 1.2;
+}
+
+.end:focus-visible {
+  outline: none;
+}
+
+.end:focus-visible::before,
+.away:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px #fff;
+}
+
+.strip:focus-visible .acrylic {
+  stroke: var(--focus);
+  stroke-width: 3;
+}
+
+.reading {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px 8px 14px;
+  color: var(--ink);
+  background: var(--reading, var(--paper));
+  box-shadow:
+    0 1px 0 rgb(3 24 20 / 0.35),
+    0 4px 8px rgb(3 24 20 / 0.28);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+.reading p {
+  display: grid;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+strong {
+  font-size: 1.0625rem;
+  font-weight: 760;
+}
+
+.away {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--paper);
+  background: var(--ink);
+}
+
+/* a bigger target than it looks, like the buttons of a window */
+.away::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+
+.away app-icon {
+  width: 18px;
+  height: 18px;
+}
