@@ -142,7 +142,7 @@ export default class DeskMeasure extends HTMLElement {
               <circle class="acrylic" r="${radius}"/>
               <path class="marks" d="${rim}"/>
             </g>
-            <g class="strip" tabindex="0" role="button" aria-label="Ruler" aria-description="Arrow keys move it, with Shift ten times as far. R turns it.">
+            <g class="strip" tabindex="0" role="group" aria-label="Ruler" aria-description="Arrow keys move it, with Shift ten times as far. R turns it.">
               <rect class="acrylic" x="${-overhang}" height="${breadth}" rx="2"/>
               <path class="half"/>
               <path class="marks"/>
