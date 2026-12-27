@@ -18,6 +18,7 @@ ul {
 
 ul {
   padding: 0;
+  list-style: none;
 }
 
 button {
@@ -28,6 +29,7 @@ button {
   cursor: pointer;
 }
 
+/* a button is a piece of card lying on the sheet; pressed, it lies flat */
 .button {
   display: inline-flex;
   align-items: center;
@@ -35,24 +37,41 @@ button {
   gap: 6px;
   min-height: 34px;
   padding: 0 14px;
-  border-radius: var(--radius-control);
   font-size: var(--text-small);
-  font-weight: 600;
-  background: var(--button);
-  transition: background-color var(--duration);
+  font-weight: 680;
+  white-space: nowrap;
+  background: var(--paper-low);
+  box-shadow: var(--shadow-bit);
+  transition:
+    translate 80ms,
+    box-shadow 80ms,
+    background-color var(--duration);
 }
 
 .button:hover {
-  background: var(--button-hover);
+  background: color-mix(in oklab, var(--paper-low), var(--ink) 9%);
 }
 
 .button.primary {
-  background: var(--primary);
-  color: var(--on-primary);
+  color: var(--card-ink);
+  background: var(--stock);
 }
 
 .button.primary:hover {
-  background: color-mix(in srgb, var(--primary) 86%, var(--on-primary));
+  background: color-mix(in oklab, var(--stock), #fff 28%);
+}
+
+.button:active {
+  translate: 0 1px;
+  box-shadow: none;
+}
+
+.button:disabled {
+  color: var(--ink-soft);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  cursor: default;
+  translate: none;
 }
 
 input,
@@ -61,18 +80,20 @@ textarea {
   font: inherit;
   color: inherit;
   padding: 9px 12px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-control);
-  background: var(--field);
+  border: 0;
+  border-bottom: 2px solid var(--ink-soft);
+  border-radius: 0;
+  background: var(--paper-low);
 }
 
 input::placeholder,
 textarea::placeholder {
   color: var(--ink-soft);
+  opacity: 1;
 }
 
 textarea {
-  resize: vertical;
+  resize: none;
 }
 
 a {
@@ -81,14 +102,20 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
+/* bigger targets, and no zooming in when a field gets focus on iOS */
 @media (pointer: coarse) {
   .button {
     min-height: 44px;
     padding: 0 18px;
+  }
+
+  input,
+  textarea {
+    font-size: 1rem;
   }
 }
 

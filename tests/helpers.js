@@ -6,7 +6,7 @@ import { expect } from '@playwright/test'
  * @param {import('@playwright/test').Page} page
  * @param {Record<string, unknown>} storage - values that aren't strings are stored as JSON
  */
-export async function openDesktop(page, storage = {}) {
+export const openDesktop = async (page, storage = {}) => {
   await page.goto('/')
   await page.evaluate((entries) => {
     localStorage.clear()
@@ -25,19 +25,19 @@ export async function openDesktop(page, storage = {}) {
  * Collect uncaught page errors; assert on them at the end of a test.
  * @param {import('@playwright/test').Page} page
  */
-export function trackErrors(page) {
+export const trackErrors = (page) => {
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   return errors
 }
 
 /** Click an app in the dock */
-export async function openApp(page, app) {
+export const openApp = async (page, app) => {
   await page.locator(`app-icons #link-${app}`).click()
 }
 
 /** Wait until an element and its shadow-host ancestors stop animating */
-async function settled(locator) {
+const settled = async (locator) => {
   await locator.evaluate(async (el) => {
     const animated = []
     for (let node = el; node; node = node.parentNode || node.host) {
@@ -51,7 +51,7 @@ async function settled(locator) {
  * Position, size and stacking order of a window. Uses the layout box, so a
  * held window's slight lift (scale) doesn't count as moving it.
  */
-export async function windowState(locator) {
+export const windowState = async (locator) => {
   await settled(locator)
   return locator.evaluate((el) => ({
     x: el.offsetLeft,
@@ -63,19 +63,19 @@ export async function windowState(locator) {
 }
 
 /** Center of an element, for mouse/touch input */
-export async function center(locator) {
+export const center = async (locator) => {
   await settled(locator)
   const box = await locator.boundingBox()
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 
 /** Saved window position from localStorage */
-export async function savedPosition(page, key) {
+export const savedPosition = async (page, key) => {
   return page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key)
 }
 
 /** Drag with the mouse from one point to another in a few steps */
-export async function mouseDrag(page, from, to, steps = 5) {
+export const mouseDrag = async (page, from, to, steps = 5) => {
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
   await page.mouse.move(to.x, to.y, { steps })

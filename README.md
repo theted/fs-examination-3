@@ -4,9 +4,43 @@ In this examination assignment, you are supposed to build what we call a "Person
 
 [Demo - Personal Web Desktop](https://youtu.be/zHFjfoUWONY)
 
-![The finished desktop: a memory game in progress, a note open in the Notes app and the Settings window showing the background images, with the dock at the bottom](docs/screenshot.webp)
+![The desktop: a green cutting mat with a memory game, a note and a half-cut paper snowflake lying on it as sheets of paper, and a steel ruler with the app icons at the bottom](docs/screenshot.webp)
 
-This solution, live at [pwd.sundbergsolutions.se](https://pwd.sundbergsolutions.se).
+This solution, live at [pwd.sundbergsolutions.se](https://pwd.sundbergsolutions.se), is plain JavaScript: web components without a framework, built with Vite.
+
+## The desk
+
+The desktop is a cutting mat and every window a sheet of paper on it. The mat's rulers show how far a window reaches while you move it, and the dock is a steel ruler: windows you tuck away stick out behind it as tabs.
+
+| To                       | With the mouse or a finger                   | With the keyboard                                      |
+| ------------------------ | -------------------------------------------- | ------------------------------------------------------ |
+| Move a window            | Drag its strip                               | Tab to the strip, then the arrow keys                  |
+| Snap it to half the mat  | Drag it to the left or right screen edge     | Arrow key towards an edge it already touches           |
+| Snap it to a quarter     | Drag it to a corner                          |                                                        |
+| Fill the mat, or go back | Double-click the strip, or the square button | Enter on the strip                                     |
+| Resize it                | Pull the folded corner, or an edge           | Shift and the arrow keys on the strip                  |
+| Tuck it away             | The first button in the strip                | The same button                                        |
+| Switch windows           | Click the window, or its tab                 | Hold Ctrl and press the key below Esc; Shift goes back |
+| Play memory              | Click the cards                              | Arrow keys, then Enter or Space                        |
+
+On a phone there is one sheet at a time, and the others wait as tabs. Windows, notes, settings and snowflakes are saved in the browser's localStorage.
+
+## Development
+
+```sh
+npm ci
+npm run dev    # http://127.0.0.1:4000
+npm test       # end-to-end tests in Chromium and Firefox, on a production build
+npm run lint
+```
+
+The first time, the tests need `npx playwright install chromium firefox`. Set `PORT` to run them on another port than 4173.
+
+The course's chat server is gone, so the chat app is hidden. To bring it back, build with `VITE_CHAT_HOST` set to a WebSocket server (`wss://` for a site on https) and, if it wants one, `VITE_CHAT_KEY`. Both end up in the public bundle.
+
+---
+
+What follows is the assignment as it was handed out.
 
 ## Requirements
 

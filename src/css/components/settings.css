@@ -2,106 +2,198 @@
  * Settings
  */
 :host {
-  --window-width: 520px;
+  --window-width: 500px;
 }
 
+/* the tabs are cut out of the same card as the strip */
 #tabs {
   display: flex;
-  gap: 4px;
-  margin: 12px 16px 0;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--button);
+  gap: 2px;
+  padding: 0 10px;
+  background: var(--strip-card);
 }
 
 #tabs button {
   flex: 1;
-  padding: 7px 10px;
-  border-radius: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
   font-size: var(--text-small);
-  font-weight: 600;
-  color: var(--ink-soft);
+  font-weight: 680;
+  color: var(--strip-ink);
+}
+
+#tabs button:hover {
+  background: rgb(255 255 255 / 0.3);
 }
 
 #tabs button[aria-selected='true'] {
   color: var(--ink);
-  background: var(--pane-content);
-  box-shadow: 0 1px 3px rgb(8 12 24 / 0.16);
+  background: var(--paper);
+  box-shadow: inset 0 3px 0 var(--selected-tab, transparent);
+}
+
+#tabs button:focus-visible {
+  outline-color: var(--strip-ink);
+  outline-offset: -4px;
+}
+
+#tabs button[aria-selected='true']:focus-visible {
+  outline-color: var(--focus);
 }
 
 section {
-  padding: 16px;
+  padding: 16px 18px 24px;
 }
 
-#backgrounds,
+h4 {
+  margin: 0 0 8px;
+  font-size: var(--text-small);
+  font-weight: 680;
+}
+
+.mats + h4 {
+  margin-top: 16px;
+}
+
+.mats,
+.photos,
 #themes {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 12px 10px;
 }
 
-.background {
-  overflow: hidden;
-  aspect-ratio: 16 / 10;
-  border-radius: 10px;
-  box-shadow: 0 0 0 1px var(--hairline);
+.background,
+.theme {
+  display: grid;
+  gap: 5px;
+  padding: 0;
+  font-size: var(--text-small);
+  font-weight: 560;
+  text-align: center;
 }
 
+.mat,
+.preview,
 .background img {
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.background[aria-pressed='true'],
-.theme[aria-pressed='true'] .swatch {
-  box-shadow:
-    0 0 0 2px var(--pane-content),
-    0 0 0 4px var(--ink);
-}
-
-/* each theme previewed on the current wallpaper */
-.theme {
-  display: grid;
-  gap: 6px;
-  font-size: var(--text-small);
-  font-weight: 560;
-}
-
-.swatch {
-  position: relative;
   aspect-ratio: 16 / 10;
-  border-radius: 10px;
-  background: var(--wallpaper) center / cover;
-  box-shadow: 0 0 0 1px var(--hairline);
+  object-fit: cover;
+  box-shadow: var(--shadow-bit);
+  transition: translate var(--duration) var(--ease-out);
 }
 
-.swatch::after {
-  content: '';
+.background:hover > :first-child,
+.theme:hover > :first-child {
+  translate: 0 -2px;
+}
+
+.background[aria-pressed='true'] > :first-child,
+.theme[aria-pressed='true'] > :first-child {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.background:focus-visible,
+.theme:focus-visible {
+  outline-offset: 6px;
+}
+
+.mat {
+  background:
+    linear-gradient(currentColor 0 0) 7px 0 / 1px 100% no-repeat,
+    linear-gradient(currentColor 0 0) 0 7px / 100% 1px no-repeat,
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 11px,
+      rgb(255 255 255 / 0.22) 11px 12px
+    ),
+    repeating-linear-gradient(
+      transparent 0 11px,
+      rgb(255 255 255 / 0.22) 11px 12px
+    ),
+    var(--color);
+}
+
+.mat-green {
+  --color: #116350;
+  color: #dcecae;
+}
+
+.mat-blue {
+  --color: #1f4f86;
+  color: #cfe5fb;
+}
+
+.mat-rose {
+  --color: #a63a5e;
+  color: #ffdce6;
+}
+
+.mat-slate {
+  --color: #465058;
+  color: #dfe7ec;
+}
+
+/* each theme as two sheets on the mat */
+.preview {
+  position: relative;
+  overflow: hidden;
+  background: var(--mat);
+}
+
+.preview i {
   position: absolute;
-  inset: 22% 18% 0;
-  border-radius: 6px 6px 0 0;
-  background: var(--preview);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6);
+  inset: 20% 44% 26% 12%;
+  background: linear-gradient(var(--one) 30%, var(--sheet) 30%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+.preview i + i {
+  inset: 38% 12% 12% 40%;
+  background: linear-gradient(var(--two) 30%, var(--sheet) 30%);
 }
 
 .theme[data-theme='light'] {
-  --preview: rgb(244 247 251 / 0.72);
+  --one: #ff6b57;
+  --two: #ffc933;
+  --sheet: #fdfefd;
 }
 
 .theme[data-theme='dark'] {
-  --preview: rgb(18 23 35 / 0.62);
+  --one: #ff6b57;
+  --two: #ffc933;
+  --sheet: #22292d;
 }
 
 .theme[data-theme='minimal'] {
-  --preview: rgb(244 247 251 / 0.24);
+  --one: rgb(250 252 251 / 0.5);
+  --two: rgb(250 252 251 / 0.5);
+  --sheet: rgb(250 252 251 / 0.88);
+}
+
+.theme[data-theme='minimal'] .preview i {
+  box-shadow: none;
 }
 
 .theme[data-theme='weird'] {
-  --preview: rgb(76 29 122 / 0.62);
+  --one: #ff5fae;
+  --two: #4dffb8;
+  --sheet: #f3ff5c;
+}
+
+.theme[data-theme='weird'] .preview i {
+  rotate: -5deg;
+}
+
+.theme[data-theme='weird'] .preview i + i {
+  rotate: 4deg;
+}
+
+#options {
+  display: grid;
+  gap: 14px;
 }
 
 .option {
@@ -111,17 +203,17 @@ section {
   cursor: pointer;
 }
 
-/* checkbox drawn as a switch */
+/* a switch: a piece of card in a slot */
 .option input {
   appearance: none;
   position: relative;
   flex: none;
-  width: 40px;
-  height: 24px;
+  width: 46px;
+  height: 26px;
   padding: 0;
   border: 0;
-  border-radius: 12px;
-  background: var(--button-hover);
+  background: color-mix(in oklab, var(--paper-low), var(--ink) 24%);
+  box-shadow: inset 0 2px 2px rgb(0 0 0 / 0.24);
   cursor: pointer;
   transition: background-color var(--duration);
 }
@@ -129,28 +221,19 @@ section {
 .option input::before {
   content: '';
   position: absolute;
-  top: 3px;
-  left: 3px;
+  top: 4px;
+  left: 4px;
   width: 18px;
   height: 18px;
-  border-radius: 50%;
   background: #fff;
-  box-shadow: 0 1px 2px rgb(8 12 24 / 0.3);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
   transition: translate var(--duration) var(--ease-out);
 }
 
 .option input:checked {
-  background: var(--primary);
+  background: var(--hit);
 }
 
 .option input:checked::before {
-  translate: 16px 0;
-  background: var(--on-primary);
-}
-
-@media (max-width: 520px) {
-  #backgrounds,
-  #themes {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  translate: 20px 0;
 }

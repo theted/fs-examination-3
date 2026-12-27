@@ -5,7 +5,7 @@ import memoryCss from '../css/components/memory.css?inline'
 import AppWindow from './appwindow.js'
 import AppModal from './app-modal.js'
 import htmlTemplate from './memory.html.js'
-import { stylesheet, template } from './helpers.js'
+import { motionReduced, stylesheet, template } from './helpers.js'
 
 const sheet = stylesheet(memoryCss)
 
@@ -13,6 +13,19 @@ const imgPath = '/image/memory/'
 const hiddenTile = `${imgPath}0.png`
 const maxPairs = 8
 const revealTime = 1000 // ms a turned pair stays visible
+const columns = 4
+
+/** What is on the cards, in the order of the image files */
+const pictures = [
+  'octopus',
+  'gramophone',
+  'clock',
+  'teacup',
+  'rose',
+  'scissors',
+  'gentleman',
+  'skull'
+]
 
 /** e.g. plural(1, 'pair') -> '1 pair', plural(3, 'guess', 'guesses') -> '3 guesses' */
 const plural = (count, one, many = `${one}s`) =>
@@ -67,6 +80,7 @@ export default class MemoryApp extends AppWindow {
         event.preventDefault()
         this.#turn(event.target)
       }
+      this.#step(event)
     })
 
     // the New game button, or the window's own icon, starts a new game
@@ -119,12 +133,46 @@ export default class MemoryApp extends AppWindow {
     const tiles = shuffle([...images, ...images]).map((image) => {
       const tile = document.createElement('img')
       tile.src = hiddenTile
-      tile.alt = 'Memory tile'
       tile.dataset.image = image
+      tile.draggable = false
+      tile.role = 'button'
       tile.tabIndex = 0
       return tile
     })
+    const hadFocus = this.#tilesElem.matches(':focus-within')
     this.#tilesElem.replaceChildren(...tiles)
+    tiles.forEach((tile) => this.#describe(tile))
+    if (hadFocus) tiles[0].focus()
+  }
+
+  /**
+   * Name a tile by its place, and by its picture only while that is showing
+   * @param {HTMLImageElement} tile
+   */
+  #describe(tile) {
+    const place = [...this.#tilesElem.children].indexOf(tile) + 1
+    const picture = pictures[tile.dataset.image - 1]
+    const { classList } = tile
+    tile.alt = classList.contains('matched')
+      ? `Tile ${place}: ${picture}, found`
+      : `Tile ${place}: ${classList.contains('face-up') ? picture : 'face down'}`
+  }
+
+  /**
+   * Arrow keys go from tile to tile
+   * @param {KeyboardEvent} event
+   */
+  #step(event) {
+    const steps = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -columns,
+      ArrowDown: columns
+    }
+    if (!steps[event.key]) return
+    event.preventDefault()
+    const tiles = [...this.#tilesElem.querySelectorAll('img')]
+    tiles[tiles.indexOf(event.target) + steps[event.key]]?.focus()
   }
 
   /**
@@ -144,6 +192,7 @@ export default class MemoryApp extends AppWindow {
 
     tile.src = `${imgPath}${tile.dataset.image}.png`
     tile.classList.add('face-up')
+    this.#describe(tile)
     this.#turned.push(tile)
     if (this.#turned.length < 2) return
 
@@ -160,6 +209,7 @@ export default class MemoryApp extends AppWindow {
     for (const tile of pair) {
       tile.classList.add('matched', 'success')
       tile.tabIndex = -1
+      this.#describe(tile)
     }
 
     this.#remaining--
@@ -167,7 +217,9 @@ export default class MemoryApp extends AppWindow {
       for (const tile of pair) {
         tile.classList.replace('success', 'cleared')
       }
-      if (this.#remaining === 0) this.#gameCompleted()
+      // (the last pairs can be cleared at almost the same time)
+      if (this.#remaining === 0 && this.#tilesElem.querySelector('img'))
+        this.#gameCompleted()
     })
   }
 
@@ -181,6 +233,7 @@ export default class MemoryApp extends AppWindow {
       for (const tile of pair) {
         tile.src = hiddenTile
         tile.classList.remove('failure', 'face-up')
+        this.#describe(tile)
       }
       this.#locked = false
     })
@@ -207,6 +260,7 @@ export default class MemoryApp extends AppWindow {
   }
 
   #gameCompleted() {
+    const hadFocus = this.#tilesElem.matches(':focus-within')
     this.#tilesElem.replaceChildren(
       template(/* html */ `
         <div class="done">
@@ -216,9 +270,50 @@ export default class MemoryApp extends AppWindow {
         </div>
       `).content
     )
-    this.#tilesElem
-      .querySelector('button')
-      .addEventListener('click', () => this.start())
+    const again = this.#tilesElem.querySelector('button')
+    again.addEventListener('click', () => {
+      this.start()
+      this.#tilesElem.querySelector('img').focus()
+    })
+    if (hadFocus) again.focus()
+    this.#celebrate()
+  }
+
+  /**
+   * Let snippets of card rain down once
+   */
+  #celebrate() {
+    if (motionReduced()) return
+    const { width, height } = this._contentElem.getBoundingClientRect()
+    const colors = ['red', 'yellow', 'blue', 'pink', 'lilac', 'orange']
+    const snippets = document.createElement('div')
+    snippets.className = 'snippets'
+    snippets.ariaHidden = 'true'
+    this._contentElem.append(snippets)
+
+    const falls = Array.from({ length: 30 }, (_, i) => {
+      const snippet = snippets.appendChild(document.createElement('i'))
+      snippet.style.background = `var(--card-${colors[i % colors.length]})`
+      snippet.style.left = `${Math.random() * width}px`
+      const turn = Math.random() * 900 - 450
+      const drift = Math.random() * 90 - 45
+      return snippet.animate(
+        [
+          { transform: `translate(0, -30px) rotate(${turn / 4}deg)` },
+          {
+            transform: `translate(${drift}px, ${height + 30}px) rotate(${turn}deg)`
+          }
+        ],
+        {
+          duration: 1300 + Math.random() * 1100,
+          delay: Math.random() * 350,
+          easing: 'cubic-bezier(0.3, 0.1, 0.6, 1)',
+          fill: 'both'
+        }
+      ).finished
+    })
+    // (cancelled if the window is closed meanwhile)
+    Promise.allSettled(falls).then(() => snippets.remove())
   }
 }
 

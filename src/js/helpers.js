@@ -50,14 +50,9 @@ export const addTo = (parent, type, text, className) => {
 export const addTemplate = (html, parent) =>
   parent.append(template(html).content)
 
-/**
- * Use an image as an element's background
- * @param {string} img - image URL
- * @param {HTMLElement} el
- */
-export const setBackgroundImage = (img, el) => {
-  el.style.backgroundImage = `url("${img}")`
-}
+/** @returns {boolean} whether the visitor asked for less motion */
+export const motionReduced = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * A key that is safe to use, e.g. in storage: lower case, spaces replaced

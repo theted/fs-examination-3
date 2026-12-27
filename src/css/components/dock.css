@@ -1,71 +1,186 @@
 /**
- * Dock: floats above the windows; a dot marks apps with open windows
+ * Dock: a steel ruler lying on top of everything. Notches show how many
+ * windows an app has open; windows tucked away stick out behind it as tabs.
  */
 :host {
   position: fixed;
   left: 50%;
-  bottom: 12px;
+  bottom: var(--desk-margin);
   z-index: 900;
   max-width: calc(100vw - 16px);
   translate: -50% 0;
+  filter: drop-shadow(0 1px 0 rgb(3 24 20 / 0.5))
+    drop-shadow(0 5px 6px rgb(3 24 20 / 0.34));
   transition:
     translate var(--duration) var(--ease-out),
     opacity var(--duration);
 }
 
+.ruler {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  height: var(--dock-height);
+  padding: 0 14px 0 8px;
+  color: var(--steel-ink);
+  background: var(--steel);
+}
+
+/* engraved: a line every 10 px, longer every 50 */
+.ruler::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 13px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 50px) 0
+      0 / 100% 12px no-repeat,
+    repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 10px) 0
+      0 / 100% 6px no-repeat;
+  opacity: 0.62;
+}
+
 ul {
   display: flex;
-  gap: 2px;
   margin: 0;
-  padding: 6px;
+  padding: 0;
   overflow-x: auto;
   list-style: none;
-  color: var(--ink);
-  background: var(--pane);
-  -webkit-backdrop-filter: blur(var(--pane-blur)) saturate(170%);
-  backdrop-filter: blur(var(--pane-blur)) saturate(170%);
-  border-radius: 18px;
-  box-shadow:
-    var(--shadow-window),
-    inset 0 1px 0 var(--rim),
-    inset 0 0 0 1px var(--rim-low);
   scrollbar-width: none;
+}
+
+li {
+  display: flex;
 }
 
 a {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border-radius: 12px;
+  display: grid;
+  grid-template-rows: 1fr auto 8px;
+  justify-items: center;
+  align-items: end;
+  width: 82px;
+  padding: 13px 4px 3px;
   color: inherit;
-  font-size: var(--text-small);
-  font-weight: 560;
   text-decoration: none;
-  white-space: nowrap;
-  transition: background-color var(--duration);
+  -webkit-tap-highlight-color: transparent;
+}
+
+a app-icon {
+  width: 36px;
+  height: 36px;
+  transition: translate var(--duration) var(--ease-out);
 }
 
 a:hover {
-  background: var(--button-hover);
+  background: linear-gradient(transparent 12px, var(--steel-hover) 12px);
 }
 
-a:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: -2px;
+a:hover app-icon {
+  translate: 0 -3px;
 }
 
-a[data-open]::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 3px;
-  width: 4px;
+a:active app-icon {
+  translate: 0 1px;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.link-name {
+  font-size: var(--text-tiny);
+  font-weight: 640;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.notches {
+  display: flex;
+  gap: 3px;
+  align-self: center;
+}
+
+.notches i {
+  width: 9px;
   height: 4px;
-  margin-left: -2px;
-  border-radius: 50%;
-  background: currentColor;
+  background: var(--steel-ink);
+}
+
+.clock {
+  display: grid;
+  align-content: center;
+  margin: 0;
+  padding: 12px 6px 0 16px;
+  white-space: nowrap;
+}
+
+.time {
+  font-size: 1.375rem;
+  font-weight: 700;
+  font-stretch: var(--narrow);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.date {
+  font-size: var(--text-tiny);
+  font-weight: 560;
+  color: var(--steel-soft);
+}
+
+/* windows tucked behind the ruler */
+.tabs {
+  position: absolute;
+  inset: auto 8px 100%;
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  height: var(--tab-height);
+  overflow: hidden;
+}
+
+.tab {
+  flex: 0 1 190px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 34px;
+  height: calc(var(--tab-height) - 4px);
+  margin: 0;
+  padding: 0 10px 0 5px;
+  border: 0;
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: 700;
+  color: var(--card-ink);
+  background: var(--stock);
+  cursor: pointer;
+  transition: height var(--duration) var(--ease-out);
+}
+
+.tab:hover,
+.tab:focus-visible {
+  height: var(--tab-height);
+}
+
+.tab:focus-visible {
+  outline-color: var(--card-ink);
+}
+
+.tab app-icon {
+  width: 22px;
+  height: 22px;
+  filter: var(--sticker);
+}
+
+.tab span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* auto-hide: slides away, leaving an invisible strip at the bottom edge
@@ -73,7 +188,7 @@ a[data-open]::after {
 :host::before {
   content: '';
   position: absolute;
-  inset: 100% 0 -12px;
+  inset: 100% 0 calc(var(--desk-margin) * -1);
 }
 
 :host(.auto-hide) {
@@ -93,14 +208,51 @@ a[data-open]::after {
     opacity: 1;
     translate: -50% 0;
   }
+}
+
+@media (max-width: 640px), (max-height: 460px) {
+  :host {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    translate: none;
+  }
+
+  :host(.auto-hide:not(:hover, :focus-within)) {
+    translate: 0 calc(100% + 2px);
+  }
+
+  .ruler {
+    padding: 0;
+  }
+
+  ul {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  li {
+    flex: 1 1 0;
+    min-width: 60px;
+  }
 
   a {
-    padding: 12px 16px;
+    flex: 1;
+    width: auto;
+    padding-inline: 0;
+  }
+
+  .clock {
+    display: none;
+  }
+
+  .tabs {
+    inset: auto 0 100%;
   }
 }
 
-@media (max-width: 520px) {
-  .link-name {
-    display: none;
+@media (max-width: 640px) and (pointer: coarse) {
+  :host(.auto-hide:not(:hover, :focus-within)) {
+    translate: none;
   }
 }

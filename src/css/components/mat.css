@@ -1,0 +1,144 @@
+/**
+ * The cutting mat, printed in one color
+ */
+:host {
+  display: contents;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.mat {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  color: var(--mat-print);
+  background: var(--mat-fill);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: currentColor;
+}
+
+.print {
+  opacity: var(--mat-detail);
+}
+
+.print rect {
+  stroke: none;
+}
+
+.half {
+  opacity: 0.12;
+}
+
+.full {
+  opacity: 0.3;
+}
+
+.angle {
+  opacity: 0.42;
+  stroke-dasharray: 7 5;
+}
+
+.band {
+  fill: var(--mat);
+  stroke: none;
+}
+
+.frame {
+  opacity: 0.85;
+}
+
+svg rect[fill*='ticks'] {
+  stroke: none;
+  opacity: 0.75;
+}
+
+text {
+  fill: currentColor;
+  stroke: none;
+  font-size: 11px;
+  font-weight: 600;
+  font-stretch: var(--narrow);
+  font-variant-numeric: tabular-nums;
+}
+
+.degrees {
+  opacity: 0.8;
+}
+
+/* the maker's name, printed where windows open last */
+.name {
+  position: absolute;
+  right: 50px;
+  bottom: 112px;
+  margin: 0;
+  font-size: clamp(1.75rem, 3.6vw, 3.25rem);
+  font-weight: 840;
+  font-stretch: var(--wide);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  opacity: var(--mat-detail);
+}
+
+/* paper snowflakes, left there by the snowflake app */
+.flake {
+  position: absolute;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 1px 1px rgb(3 24 20 / 0.45))
+    drop-shadow(0 4px 4px rgb(3 24 20 / 0.24));
+}
+
+.flake svg {
+  position: static;
+  display: block;
+  fill: #fff;
+  stroke: none;
+}
+
+/* how far a window that is being moved reaches, on both rulers */
+.extent {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: var(--card-ink);
+  background: var(--stock);
+  font-size: var(--text-tiny);
+  font-weight: 700;
+  font-stretch: var(--narrow);
+  font-variant-numeric: tabular-nums;
+}
+
+/* where a dragged window would snap to: a dashed cut line */
+.cut {
+  position: fixed;
+  z-index: 890;
+  pointer-events: none;
+  background: rgb(255 255 255 / 0.16);
+  outline: 2px dashed #fff;
+  outline-offset: -1px;
+  box-shadow: 0 0 0 1px rgb(6 28 23 / 0.35);
+  transition:
+    left var(--duration) var(--ease-out),
+    top var(--duration) var(--ease-out),
+    width var(--duration) var(--ease-out),
+    height var(--duration) var(--ease-out);
+}
+
+@media (max-width: 640px), (max-height: 460px) {
+  .name {
+    left: 50px;
+    right: auto;
+    top: 64px;
+    bottom: auto;
+    font-size: 2.25rem;
+  }
+}

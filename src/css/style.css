@@ -1,9 +1,10 @@
 /**
  * Global styles and design tokens.
  *
- * Windows are frosted panes over the wallpaper, like slides on a light table.
- * Themes only set custom properties: these inherit into every component's
- * shadow DOM, so components never need to know which theme is active.
+ * The desktop is a cutting mat. Windows are sheets of paper on it, each with
+ * a strip of colored card along the top; the dock is a steel ruler. Themes
+ * only set custom properties: these inherit into every component's shadow
+ * DOM, so components never need to know which theme is active.
  */
 @import '@fontsource-variable/mona-sans/wdth.css';
 
@@ -12,112 +13,168 @@
 
   --font-ui:
     'Mona Sans Variable', 'Segoe UI Variable Text', system-ui, sans-serif;
-  --stretch-title: 112%;
+  --wide: 122%; /* names of things: window titles, the mat's own name */
+  --narrow: 78%; /* figures printed on the mat and engraved in the ruler */
 
   /* type scale */
+  --text-tiny: 0.75rem;
   --text-small: 0.8125rem;
   --text-body: 0.9375rem;
-  --text-title: 1.0625rem;
-  --text-display: 1.5rem;
+  --text-title: 1rem;
+  --text-large: 1.375rem;
 
-  /* colors */
-  --ink: #151a24;
-  --ink-soft: #566074;
-  --pane: rgb(244 247 251 / 0.72);
-  --pane-content: rgb(250 251 253 / 0.82);
-  --pane-dialog: rgb(250 251 253 / 0.94);
-  --pane-blur: 28px;
-  --header-min: 48px;
-  --header-button: 36px;
-  --rim: rgb(255 255 255 / 0.75);
-  --rim-low: rgb(255 255 255 / 0.18);
-  --hairline: rgb(21 26 36 / 0.1);
-  --field: rgb(255 255 255 / 0.72);
-  --button: rgb(21 26 36 / 0.06);
-  --button-hover: rgb(21 26 36 / 0.11);
-  --primary: #151a24;
-  --on-primary: #f4f7fb;
-  --link: #0a6aa1;
-  --signal: #39cfff; /* the light of a touch, and keyboard focus */
-  --hit: #1f9d5c;
-  --miss: #e0454b;
-  --scrim: rgb(8 12 24 / 0.38);
+  /* the mat, see the colors below */
+  --mat-base: #116350;
+  --mat-print: #dcecae;
+  --mat: var(--mat-base);
+  --mat-fill: var(--mat);
+  --mat-detail: 1; /* how strongly the grid is printed */
 
-  /* depth */
-  --shadow-window:
-    0 18px 50px -14px rgb(8 12 24 / 0.5), 0 2px 6px rgb(8 12 24 / 0.16);
-  --shadow-held:
-    0 36px 80px -18px rgb(8 12 24 / 0.62), 0 6px 16px rgb(8 12 24 / 0.2);
+  /* paper */
+  --paper: #fdfefd;
+  --paper-low: #eaf0ed; /* fields and insets */
+  --ink: #17252b;
+  --ink-soft: #506068;
+  --hairline: rgb(23 37 43 / 0.16);
+  --rule: #c3dff0; /* the lines of ruled paper */
+  --margin-line: #ff9ec0;
+  --link: #0b53c4;
+  --focus: #0b53c4;
+  --hit: #12805c;
+  --miss: #d3322a;
+  --scrim: rgb(6 28 23 / 0.5);
 
-  /* shape and motion */
-  --radius-window: 16px;
-  --radius-control: 10px;
+  /* card, one color per app; always printed in dark ink */
+  --card-red: #ff6b57;
+  --card-yellow: #ffc933;
+  --card-blue: #7cc4f0;
+  --card-pink: #ff9ec0;
+  --card-lilac: #b8a5f5;
+  --card-orange: #ffa245;
+  --card-ink: #17252b;
+  --stock-memory: var(--card-red);
+  --stock-notes: var(--card-yellow);
+  --stock-settings: var(--card-blue);
+  --stock-snowflake: var(--card-lilac);
+  --stock-about: var(--card-pink);
+  --stock-chat: var(--card-orange);
+  --stock: var(--card-yellow);
+
+  /* the strip of a window that isn't active */
+  --idle-mix: 48%;
+  --idle-ink: #34454c;
+
+  /* the ruler */
+  --steel: linear-gradient(#f3f6f6, #d5dcdd 34%, #c3cbcd 80%, #aab4b6);
+  --steel-ink: #1d2b31;
+  --steel-soft: #46565c;
+  --steel-hover: rgb(255 255 255 / 0.55);
+
+  /* depth: paper lies almost flat, and throws a longer shadow when lifted */
+  --shadow-sheet: drop-shadow(0 1px 0 rgb(3 24 20 / 0.35))
+    drop-shadow(0 5px 7px rgb(3 24 20 / 0.32));
+  --shadow-idle: drop-shadow(0 1px 1px rgb(3 24 20 / 0.42));
+  --shadow-held: drop-shadow(0 3px 2px rgb(3 24 20 / 0.18))
+    drop-shadow(0 22px 20px rgb(3 24 20 / 0.36));
+  --shadow-bit: 0 1px 0 rgb(23 37 43 / 0.3), 0 2px 3px rgb(23 37 43 / 0.16);
+
+  --sticker: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff)
+    drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff);
+
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --duration: 180ms;
+  --duration: 200ms;
 }
 
+/* mats come in four colors */
+:root[data-mat='mat-blue'] {
+  --mat-base: #1f4f86;
+  --mat-print: #cfe5fb;
+}
+
+:root[data-mat='mat-rose'] {
+  --mat-base: #a63a5e;
+  --mat-print: #ffdce6;
+}
+
+:root[data-mat='mat-slate'] {
+  --mat-base: #465058;
+  --mat-print: #dfe7ec;
+}
+
+/* a photo lies on the mat, inside the rulers */
+:root[data-photo] {
+  --mat-fill: transparent;
+  --mat-detail: 0;
+}
+
+/* black card under a lamp */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --ink: #eef1f7;
-  --ink-soft: #9ba5b9;
-  --pane: rgb(18 23 35 / 0.52);
-  --pane-content: rgb(14 18 28 / 0.72);
-  --pane-dialog: rgb(20 25 37 / 0.94);
-  --rim: rgb(255 255 255 / 0.3);
-  --rim-low: rgb(255 255 255 / 0.06);
-  --hairline: rgb(255 255 255 / 0.1);
-  --field: rgb(255 255 255 / 0.07);
-  --button: rgb(255 255 255 / 0.08);
-  --button-hover: rgb(255 255 255 / 0.14);
-  --primary: #eef1f7;
-  --on-primary: #121723;
-  --link: #7fd4ff;
-  --hit: #3ccf84;
-  --miss: #ff6b70;
+  --mat: color-mix(in oklab, var(--mat-base), #000 48%);
+  --paper: #22292d;
+  --paper-low: #161b1e;
+  --ink: #eef3f1;
+  --ink-soft: #a9b7bb;
+  --hairline: rgb(255 255 255 / 0.17);
+  --rule: #35505f;
+  --margin-line: #8e4560;
+  --link: #8fcdf7;
+  --focus: #8fcdf7;
+  --hit: #4fd09d;
+  --miss: #ff8478;
+  --scrim: rgb(0 0 0 / 0.6);
+  --idle-mix: 30%;
+  --idle-ink: #e2e9e7;
+  --steel: linear-gradient(#4b5559, #333c40 34%, #2a3236 80%, #1c2326);
+  --steel-ink: #f0f4f3;
+  --steel-soft: #b9c4c6;
+  --steel-hover: rgb(255 255 255 / 0.12);
+  --shadow-bit: 0 1px 0 rgb(0 0 0 / 0.5), 0 2px 3px rgb(0 0 0 / 0.3);
 }
 
-/* clear panes, no titles, no shadows */
+/* tracing paper: plain, flat and without titles */
 :root[data-theme='minimal'] {
-  --pane: rgb(244 247 251 / 0.18);
-  --pane-content: rgb(250 251 253 / 0.84);
-  --pane-blur: 14px;
-  --header-min: 34px;
-  --header-button: 26px;
-  --rim: rgb(255 255 255 / 0.55);
-  --shadow-window: none;
-  --shadow-held: 0 0 0 1px rgb(255 255 255 / 0.4);
+  --paper: rgb(250 252 251 / 0.9);
+  --paper-low: rgb(214 224 220 / 0.6);
+  --stock: rgb(250 252 251 / 0.62);
+  --stock-memory: var(--stock);
+  --stock-notes: var(--stock);
+  --stock-settings: var(--stock);
+  --stock-about: var(--stock);
+  --stock-chat: var(--stock);
+  --stock-snowflake: var(--stock);
+  --idle-mix: 100%;
+  --idle-ink: #17252b;
+  --shadow-sheet: none;
+  --shadow-idle: none;
+  --shadow-held: none;
+  --sticker: none;
+  --selected-tab: var(--ink);
   --title-visibility: hidden;
 }
 
-/* violet glass with an oil-slick rim */
+/* fluorescent stock, and nothing lies straight */
 :root[data-theme='weird'] {
-  color-scheme: dark;
-  --ink: #fbf3ff;
-  --ink-soft: #d6bff0;
-  --pane: rgb(76 29 122 / 0.5);
-  --pane-content: rgb(46 14 82 / 0.66);
-  --pane-dialog: rgb(52 18 92 / 0.94);
-  --rim: rgb(255 255 255 / 0.4);
-  --rim-low: rgb(255 120 220 / 0.25);
-  --hairline: rgb(255 255 255 / 0.14);
-  --field: rgb(255 255 255 / 0.1);
-  --button: rgb(255 255 255 / 0.1);
-  --button-hover: rgb(255 255 255 / 0.18);
-  --primary: #ffd84d;
-  --on-primary: #2a0a4a;
-  --link: #ffd84d;
-  --signal: #ff5fd2;
-  --hit: #7dffb3;
-  --miss: #ff8a5c;
-  --rim-fill: conic-gradient(
-    from 200deg,
-    #ff7ad9,
-    #ffd84d,
-    #7dffb3,
-    #6ad5ff,
-    #b18cff,
-    #ff7ad9
-  );
+  --paper: #f3ff5c;
+  --paper-low: #ffffff;
+  --ink: #3a0a6b;
+  --ink-soft: #64309a;
+  --hairline: rgb(58 10 107 / 0.35);
+  --rule: #ff8fd0;
+  --margin-line: #2f6bff;
+  --link: #a3006c;
+  --focus: #e0007f;
+  --hit: #006b52;
+  --miss: #c8003c;
+  --card-red: #ff5fae;
+  --card-yellow: #4dffb8;
+  --card-blue: #ff9d2e;
+  --card-pink: #6fe3ff;
+  --card-lilac: #ff7d6b;
+  --card-orange: #c79bff;
+  --card-ink: #2c0655;
+  --idle-ink: #3a0a6b;
+  --crooked: 1;
 }
 
 * {
@@ -126,58 +183,26 @@
   box-sizing: border-box;
 }
 
+html {
+  overflow: hidden;
+}
+
 body {
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   font-family: var(--font-ui);
   font-size: var(--text-body);
   line-height: 1.45;
   color: var(--ink);
-  background-color: #0d1220;
+  background-color: var(--mat);
   background-size: cover;
   background-position: center;
-  transition: background-image 400ms linear;
   -webkit-font-smoothing: antialiased;
-}
-
-/**
- * Helper classes
- */
-.hidden {
-  display: none !important;
-}
-
-/**
- * Window open and close
- */
-@keyframes zoomIn {
-  from {
-    opacity: 0;
-    transform: scale(0.96) translateY(6px);
-  }
-}
-
-@keyframes zoomOut {
-  to {
-    opacity: 0;
-    transform: scale(0.96) translateY(6px);
-  }
-}
-
-.zoomIn {
-  animation: zoomIn var(--duration) var(--ease-out) both;
-}
-
-.zoomOut {
-  animation: zoomOut var(--duration) ease-in both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration: 1ms;
-  }
-
-  body {
-    transition: none;
   }
 }

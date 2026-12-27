@@ -1,8 +1,13 @@
 import { test } from '@playwright/test'
-import { expect, openDesktop } from './helpers.js'
+import { expect, openApp, openDesktop } from './helpers.js'
+
+const savedNotes = ['Foo', 'Bar', 'Ny notering']
 
 test.beforeEach(async ({ page }) => {
-  await openDesktop(page, { 'notes-app': { x: 40, y: 40 } })
+  await openDesktop(page, {
+    'notes-app': { x: 40, y: 40 },
+    notes: savedNotes
+  })
 })
 
 test('lists notes and opens one for editing', async ({ page }) => {
@@ -156,4 +161,103 @@ test('notes saved under the old keys are migrated on load', async ({
     'old plain content'
   )
   expect(await page.evaluate(() => localStorage.getItem('note-sa'))).toBeNull()
+})
+
+test('edits survive closing the window, or the page, without saving', async ({
+  page
+}) => {
+  const notes = page.locator('notes-app')
+  const text = notes.locator('textarea[name="note"]')
+  const openFoo = () =>
+    notes.locator('#notes-list button', { hasText: 'Foo' }).click()
+
+  await openFoo()
+  await text.fill('written, then back to the list')
+  await notes.locator('button[name="close"]').click()
+  await openFoo()
+  await expect(text).toHaveValue('written, then back to the list')
+
+  await text.fill('written, then reloaded')
+  await page.reload()
+  await openFoo()
+  await expect(text).toHaveValue('written, then reloaded')
+
+  await text.fill('written, then closed')
+  await notes.locator('.close').click()
+  await expect(notes).toHaveCount(0)
+  await openApp(page, 'notes')
+  await openFoo()
+  await expect(text).toHaveValue('written, then closed')
+})
+
+test('a note without a title is kept as a draft', async ({ page }) => {
+  const notes = page.locator('notes-app')
+  await notes.locator('button[name="new"]').click()
+  await notes.locator('textarea[name="note"]').fill('No title yet')
+  await notes.locator('.close').click()
+  await expect(notes).toHaveCount(0)
+
+  await openApp(page, 'notes')
+  await expect(notes.locator('#notes-list button')).toHaveCount(3)
+  await notes.locator('button[name="new"]').click()
+  await expect(notes.locator('textarea[name="note"]')).toHaveValue(
+    'No title yet'
+  )
+
+  // once saved it is no draft any more
+  await notes.locator('input[name="title"]').fill('Now it has one')
+  await notes.locator('button[name="save"]').click()
+  await notes.locator('button[name="close"]').click()
+  await notes.locator('button[name="new"]').click()
+  await expect(notes.locator('textarea[name="note"]')).toHaveValue('')
+})
+
+test('two windows on the same notes do not lose each other’s work', async ({
+  page
+}) => {
+  await openDesktop(page, {
+    'notes-app': [
+      { x: 40, y: 40 },
+      { x: 700, y: 40 }
+    ],
+    notes: savedNotes
+  })
+  const [one, two] = [
+    page.locator('notes-app').nth(0),
+    page.locator('notes-app').nth(1)
+  ]
+  await two.locator('#notes-list button', { hasText: 'Foo' }).click()
+
+  // renamed in one window, then edited in the other under the old title
+  await one.locator('#notes-list button', { hasText: 'Foo' }).click()
+  await one.locator('input[name="title"]').fill('Renamed')
+  await one.locator('button[name="save"]').click()
+  await two.locator('textarea[name="note"]').fill('still here')
+  await two.locator('button[name="save"]').click()
+
+  await one.locator('button[name="close"]').click()
+  await expect(one.locator('#notes-list button')).toHaveText([
+    'Bar',
+    'Ny notering',
+    'Renamed',
+    'Foo'
+  ])
+  await one.locator('#notes-list button', { hasText: 'Foo' }).click()
+  await expect(one.locator('textarea[name="note"]')).toHaveValue('still here')
+})
+
+test('starts empty, but keeps what was written in the old example notes', async ({
+  page
+}) => {
+  const list = page.locator('notes-app #notes-list')
+  await openDesktop(page, { 'notes-app': { x: 40, y: 40 } })
+  await expect(list).toContainText('No notes yet')
+
+  // the list itself was only saved once a note was added or renamed
+  await openDesktop(page, {
+    'notes-app': { x: 40, y: 40 },
+    'note-Foo': 'written in an example note',
+    'note-ny_notering': 'and in another, long ago'
+  })
+  await expect(list.locator('button')).toHaveText(['Foo', 'Ny notering'])
 })

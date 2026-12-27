@@ -24,26 +24,42 @@ test('picking a background changes the desktop and is remembered', async ({
   )
 })
 
+test('picking a mat takes the photo away and is remembered', async ({
+  page
+}) => {
+  await openDesktop(page, {
+    'settings-app': { x: 40, y: 40 },
+    'settings-background': '/image/backgrounds/3.jpg'
+  })
+  const settings = page.locator('settings-app')
+  const blue = settings.getByRole('button', { name: 'Blue' })
+  await expect(blue).toHaveAttribute('aria-pressed', 'false')
+  await blue.click()
+  await expect(blue).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('body')).toHaveCSS('background-image', 'none')
+
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-mat', 'mat-blue')
+  await expect(page.locator('body')).toHaveCSS('background-image', 'none')
+})
+
 // themes are custom properties inherited into each window's shadow DOM, so
 // they work in every browser (they used :host-context(), Chromium only)
 test('picking a theme restyles the windows and is remembered', async ({
   page
 }) => {
   const settings = page.locator('settings-app')
-  const title = settings.locator('.title h3')
-  await expect(title).toHaveCSS('color', 'rgb(21, 26, 36)')
+  const paper = settings.locator('.sheet')
+  await expect(paper).toHaveCSS('background-color', 'rgb(253, 254, 253)')
 
   await settings.locator('#tabs [role="tab"]', { hasText: 'Theme' }).click()
   const dark = settings.locator('#themes button', { hasText: 'Dark' })
   await dark.click()
-  await expect(title).toHaveCSS('color', 'rgb(238, 241, 247)')
+  await expect(paper).toHaveCSS('background-color', 'rgb(34, 41, 45)')
   await expect(dark).toHaveAttribute('aria-pressed', 'true')
 
   await page.reload()
-  await expect(page.locator('settings-app .title h3')).toHaveCSS(
-    'color',
-    'rgb(238, 241, 247)'
-  )
+  await expect(paper).toHaveCSS('background-color', 'rgb(34, 41, 45)')
 })
 
 test('auto-hide is remembered and the dock shows on hover', async ({

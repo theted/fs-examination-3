@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 /** Tile indexes grouped by image: [[a, b], [c, d], ...] */
-async function pairs(page) {
+const pairs = async (page) => {
   const numbers = await page
     .locator('memory-app .tiles img')
     .evaluateAll((tiles) => tiles.map((t) => t.dataset.image))
@@ -30,8 +30,8 @@ test('a matching pair is scored', async ({ page }) => {
   await tiles.nth(a).click()
   await tiles.nth(b).click()
 
-  await expect(tiles.nth(a)).toHaveClass(/success/)
-  await expect(tiles.nth(b)).toHaveClass(/success/)
+  await expect(tiles.nth(a)).toHaveClass(/matched/)
+  await expect(tiles.nth(b)).toHaveClass(/matched/)
   await expect(page.locator('memory-app #score')).toHaveText('7')
   await expect(page.locator('memory-app #fails')).toHaveText('0')
 })
@@ -98,9 +98,11 @@ test('tiles are locked while a wrong pair is showing', async ({ page }) => {
   const tiles = page.locator('memory-app .tiles img')
   const [[a], [b], [c]] = await pairs(page)
 
-  await tiles.nth(a).click()
-  await tiles.nth(b).click()
-  await tiles.nth(c).click() // too early
+  // all at once, so a slow machine can't turn the pair back in between
+  await tiles.evaluateAll(
+    (all, turned) => turned.forEach((i) => all[i].click()),
+    [a, b, c] // the last one is too early
+  )
 
   await expect(tiles.nth(c)).toHaveAttribute('src', /\/0\.png$/)
   await expect(tiles.nth(a)).toHaveAttribute('src', /\/0\.png$/) // flipped back
@@ -160,4 +162,31 @@ test('other windows do not trigger the memory game', async ({ page }) => {
   await expect(page.locator('notes-app')).toHaveCount(0)
   await expect(page.locator('app-modal')).toHaveCount(0)
   expect(errors).toEqual([])
+})
+
+test('tiles are named without giving the picture away', async ({ page }) => {
+  const tiles = page.locator('memory-app .tiles img')
+  await expect(tiles.nth(2)).toHaveAttribute('alt', 'Tile 3: face down')
+  const image = await tiles.nth(2).getAttribute('data-image')
+
+  await tiles.nth(2).press(' ')
+
+  const names = 'octopus gramophone clock teacup rose scissors gentleman skull'
+  await expect(tiles.nth(2)).toHaveAttribute(
+    'alt',
+    `Tile 3: ${names.split(' ')[image - 1]}`
+  )
+})
+
+test('arrow keys go from tile to tile', async ({ page }) => {
+  const tiles = page.locator('memory-app .tiles img')
+  await tiles.first().focus()
+
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowDown')
+  await expect(tiles.nth(5)).toBeFocused()
+
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp') // no row above: stays
+  await expect(tiles.nth(1)).toBeFocused()
 })
