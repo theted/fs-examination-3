@@ -22,6 +22,7 @@ export default {
     'memory',
     chatHost && 'chat',
     'notes',
+    'snowflake',
     'settings',
     'about'
   ].filter(Boolean),

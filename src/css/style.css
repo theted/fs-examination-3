@@ -55,6 +55,7 @@
   --stock-memory: var(--card-red);
   --stock-notes: var(--card-yellow);
   --stock-settings: var(--card-blue);
+  --stock-snowflake: var(--card-lilac);
   --stock-about: var(--card-pink);
   --stock-chat: var(--card-orange);
   --stock: var(--card-yellow);
@@ -141,6 +142,7 @@
   --stock-settings: var(--stock);
   --stock-about: var(--stock);
   --stock-chat: var(--stock);
+  --stock-snowflake: var(--stock);
   --idle-mix: 100%;
   --idle-ink: #17252b;
   --shadow-sheet: none;

@@ -89,6 +89,21 @@ text {
   opacity: var(--mat-detail);
 }
 
+/* paper snowflakes, left there by the snowflake app */
+.flake {
+  position: absolute;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 1px 1px rgb(3 24 20 / 0.45))
+    drop-shadow(0 4px 4px rgb(3 24 20 / 0.24));
+}
+
+.flake svg {
+  position: static;
+  display: block;
+  fill: #fff;
+  stroke: none;
+}
+
 /* how far a window that is being moved reaches, on both rulers */
 .extent {
   position: absolute;

@@ -1,0 +1,92 @@
+/**
+ * Snowflake
+ */
+:host {
+  --window-width: 520px;
+}
+
+.desk {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1.45fr;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 16px 20px;
+  background: color-mix(in oklab, var(--stock-snowflake, #b8a5f5), #1a1148 62%);
+}
+
+.folded {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 340px;
+  min-height: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.whole {
+  fill: #fff;
+}
+
+/* what is cut out shows the table below */
+.paper {
+  fill: color-mix(in oklab, var(--stock-snowflake, #b8a5f5), #1a1148 72%);
+}
+
+.fold-line {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.6;
+  stroke-dasharray: 2 2;
+  opacity: 0.6;
+}
+
+.knife {
+  fill: rgb(255 107 87 / 0.35);
+  stroke: #ff6b57;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.result {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 0;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.4));
+}
+
+.result svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 340px;
+  min-height: 0;
+}
+
+.how {
+  padding: 12px 20px 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 20px 0;
+}
+
+.status {
+  min-height: 2.6em;
+  padding: 8px 28px 10px 20px;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+
+@container content (max-width: 420px) {
+  .desk {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+}
