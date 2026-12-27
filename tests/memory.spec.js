@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 /** Tile indexes grouped by image: [[a, b], [c, d], ...] */
-async function pairs(page) {
+const pairs = async (page) => {
   const numbers = await page
     .locator('memory-app .tiles img')
     .evaluateAll((tiles) => tiles.map((t) => t.dataset.image))
