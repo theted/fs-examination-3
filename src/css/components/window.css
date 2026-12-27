@@ -95,6 +95,11 @@
   }
 }
 
+/* focused by the desktop when a window comes to the front, which shows already */
+.sheet:focus {
+  outline: none;
+}
+
 .sheet {
   position: relative;
   flex: 1;

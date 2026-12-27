@@ -134,14 +134,21 @@ export default class AppWindow extends HTMLElement {
       this.#opened = true
       this.role = 'dialog'
       this.ariaLabel = this.#title
-      // focusable by the desktop, so Tab continues inside the window
-      this.tabIndex = -1
       this.hidden = this.#tucked
       this.style.setProperty('--stock', `var(--stock-${this.app})`)
       this.classList.add('opening')
     }
     addWindow(this)
     saveWindows(this.localName)
+  }
+
+  /**
+   * Focus the sheet, so Tab continues inside the window. A tabindex of -1 on
+   * the element itself would make Tab skip everything in it.
+   * @param {FocusOptions} [options] - passed on to the sheet
+   */
+  focus(options) {
+    this.shadowRoot.querySelector('.sheet').focus(options)
   }
 
   disconnectedCallback() {

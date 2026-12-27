@@ -209,6 +209,19 @@ test('keyboard focus in a covered window brings it to the front', async ({
   )
 })
 
+test('Tab reaches the open windows after a reload', async ({ page }) => {
+  await openDesktop(page, {
+    'memory-app': { x: 40, y: 40 },
+    'notes-app': { x: 700, y: 60 }
+  })
+  const seen = new Set()
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press('Tab')
+    seen.add(await page.evaluate(() => document.activeElement.localName))
+  }
+  expect([...seen]).toEqual(expect.arrayContaining(['memory-app', 'notes-app']))
+})
+
 test('closing a window hands over to the one below', async ({ page }) => {
   const memory = page.locator('memory-app')
   const notes = page.locator('notes-app')

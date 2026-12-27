@@ -1,7 +1,7 @@
 import { template } from './helpers.js'
 
 export default template(/* html */ `
-  <div class="sheet">
+  <div class="sheet" tabindex="-1">
     <header class="header">
       <div class="icon">
         <app-icon></app-icon>
