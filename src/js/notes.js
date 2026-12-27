@@ -13,7 +13,9 @@ const sheet = stylesheet(notesCss)
 const defaultNotes = ['Foo', 'Bar', 'Ny notering']
 
 /** @returns {string[]} titles of all saved notes */
-const loadNotes = () => storage.getJSON('notes') ?? defaultNotes
+const loadNotes = () =>
+  storage.getList('notes')?.filter((title) => typeof title === 'string') ??
+  defaultNotes
 
 /** @param {string[]} titles */
 const saveNotes = (titles) => storage.setJSON('notes', titles)
