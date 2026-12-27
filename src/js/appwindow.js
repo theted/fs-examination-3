@@ -35,6 +35,28 @@ const maxSwing = 2.2 // degrees a held sheet swings when it is dragged
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max))
 
 /**
+ * Where an arrow key takes a snapped window: to the zone next to it, or loose
+ * (null) when it points away from the edge. Other keys leave it be.
+ */
+const zoneSteps = {
+  fill: { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: null },
+  left: {
+    ArrowUp: 'top-left',
+    ArrowDown: 'bottom-left',
+    ArrowRight: null
+  },
+  right: {
+    ArrowUp: 'top-right',
+    ArrowDown: 'bottom-right',
+    ArrowLeft: null
+  },
+  'top-left': { ArrowRight: 'top-right', ArrowDown: 'left' },
+  'top-right': { ArrowLeft: 'top-left', ArrowDown: 'right' },
+  'bottom-left': { ArrowRight: 'bottom-right', ArrowUp: 'left' },
+  'bottom-right': { ArrowLeft: 'bottom-left', ArrowUp: 'right' }
+}
+
+/**
  * Bring a number into a range by starting over from the beginning, so a row
  * of offset windows continues at the other side instead of piling up
  */
@@ -568,7 +590,11 @@ export default class AppWindow extends HTMLElement {
         return
       }
 
-      if (this.#snap) return this.snapTo(null)
+      if (this.#snap) {
+        const zone = zoneSteps[this.#snap][event.key]
+        if (zone !== undefined) this.snapTo(zone)
+        return
+      }
       const area = workArea()
       if (byX < 0 && x <= area.x) return this.snapTo('left')
       if (byX > 0 && x + width >= area.x + area.width)

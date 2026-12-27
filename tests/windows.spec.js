@@ -374,6 +374,41 @@ test('the title bar works with the arrow keys', async ({ page }) => {
   expect((await windowState(notes)).width).toBe(before.width + 25)
 })
 
+test('arrow keys take a snapped window to the quarters', async ({ page }) => {
+  await openDesktop(page, { 'notes-app': { x: 500, y: 300 } })
+  const notes = page.locator('notes-app')
+  const title = notes.locator('.title')
+  const loose = await windowState(notes)
+
+  await title.press('Enter')
+  const filled = await windowState(notes)
+  await title.press('ArrowLeft')
+  const left = await windowState(notes)
+  expect(left.width).toBeLessThan(filled.width / 2)
+  expect(left.height).toBe(filled.height)
+
+  await title.press('ArrowUp')
+  const corner = await windowState(notes)
+  expect(corner).toMatchObject({ x: left.x, y: left.y, width: left.width })
+  expect(corner.height).toBeLessThan(left.height / 2)
+
+  // across, down past the half, and to the last corner
+  for (const key of ['ArrowRight', 'ArrowDown', 'ArrowDown'])
+    await title.press(key)
+  const opposite = await windowState(notes)
+  expect(opposite).toMatchObject({
+    width: corner.width,
+    height: corner.height
+  })
+  expect(opposite.x).toBeGreaterThan(corner.x + corner.width)
+  expect(opposite.y).toBeGreaterThan(corner.y + corner.height)
+
+  // up to the right half, and away from the edge
+  await title.press('ArrowUp')
+  await title.press('ArrowLeft')
+  expect(await windowState(notes)).toEqual(loose)
+})
+
 test('windows lie in the same order after a reload', async ({ page }) => {
   await openDesktop(page, {
     'memory-app': { x: 40, y: 40 },
