@@ -1,8 +1,39 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 
-export default defineConfig({
+/**
+ * Only load what this site itself serves: no scripts, frames or plugins from
+ * elsewhere, whatever ends up in the page. Added to the build only, because
+ * the dev server needs inline scripts.
+ * @param {string} [chatHost] - WebSocket server of the chat, if there is one
+ */
+const contentSecurityPolicy = (chatHost) => ({
+  name: 'content-security-policy',
+  apply: 'build',
+  transformIndexHtml: () => [
+    {
+      tag: 'meta',
+      attrs: {
+        'http-equiv': 'Content-Security-Policy',
+        content: [
+          "default-src 'none'",
+          "script-src 'self'",
+          "style-src 'self'",
+          "font-src 'self' data:",
+          "img-src 'self' data: blob:",
+          `connect-src ${chatHost ? new URL(chatHost).origin : "'none'"}`,
+          "base-uri 'none'",
+          "form-action 'none'"
+        ].join('; ')
+      },
+      injectTo: 'head-prepend'
+    }
+  ]
+})
+
+export default defineConfig(({ mode }) => ({
   // index.html lives in src/; static assets (images, favicon) in src/public/
   root: 'src',
+  plugins: [contentSecurityPolicy(loadEnv(mode, 'src').VITE_CHAT_HOST)],
   build: {
     outDir: '../dist',
     emptyOutDir: true
@@ -17,4 +48,4 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 4000
   }
-})
+}))

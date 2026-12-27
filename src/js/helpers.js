@@ -51,6 +51,15 @@ export const addTemplate = (html, parent) =>
   parent.append(template(html).content)
 
 /**
+ * The path of a saved background. Older versions saved the full URL, which
+ * points at whatever host the desktop ran on back then.
+ * @param {string|null} saved
+ * @returns {string|null} null if it isn't one of the desktop's own images
+ */
+export const backgroundPath = (saved) =>
+  saved?.match(/\/image\/backgrounds\/\d+\.jpg$/)?.[0] ?? null
+
+/**
  * Use an image as an element's background
  * @param {string} img - image URL
  * @param {HTMLElement} el

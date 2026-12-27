@@ -6,7 +6,12 @@ import AppWindow from './appwindow.js'
 import storage from './storage.js'
 import htmlTemplate from './app-settings.html.js'
 import Config from './config.js'
-import { addTemplate, setBackgroundImage, stylesheet } from './helpers.js'
+import {
+  addTemplate,
+  backgroundPath,
+  setBackgroundImage,
+  stylesheet
+} from './helpers.js'
 
 const sheet = stylesheet(settingsCss)
 const imgPath = '/image/backgrounds/'
@@ -59,13 +64,12 @@ export default class SettingsApp extends AppWindow {
    */
   #showSelected() {
     const background =
-      storage.get('settings-background') || Config.defaults.background
+      backgroundPath(storage.get('settings-background')) ??
+      Config.defaults.background
     const theme = document.documentElement.dataset.theme
 
-    // older versions saved the full URL
-    const path = new URL(background, location.href).pathname
     for (const button of this.shadowRoot.querySelectorAll('.background')) {
-      button.setAttribute('aria-pressed', button.dataset.src === path)
+      button.setAttribute('aria-pressed', button.dataset.src === background)
     }
     for (const button of this.shadowRoot.querySelectorAll('.theme')) {
       button.setAttribute('aria-pressed', button.dataset.theme === theme)

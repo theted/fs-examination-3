@@ -3,7 +3,7 @@
  * and wrapping of sub-modules.
  */
 import './app-icons.js'
-import { setBackgroundImage, template } from './helpers.js'
+import { backgroundPath, setBackgroundImage, template } from './helpers.js'
 import storage from './storage.js'
 import Config from './config.js'
 
@@ -30,7 +30,8 @@ export default class AppWrap extends HTMLElement {
       ? theme
       : Config.defaults.theme
     setBackgroundImage(
-      storage.get('settings-background') || Config.defaults.background,
+      backgroundPath(storage.get('settings-background')) ??
+        Config.defaults.background,
       document.body
     )
   }
