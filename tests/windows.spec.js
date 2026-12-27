@@ -185,3 +185,33 @@ test('windows stay in reach when the browser window shrinks', async ({
   await expect.poll(async () => (await windowState(notes)).x).toBe(before.x)
   expect(await savedPosition(page, 'notes-app')).toEqual([{ x: 800, y: 60 }])
 })
+
+test('keyboard focus in a covered window brings it to the front', async ({
+  page
+}) => {
+  await openDesktop(page, {
+    'memory-app': { x: 40, y: 40 },
+    'notes-app': { x: 60, y: 60 }
+  })
+  const memory = page.locator('memory-app')
+  const notes = page.locator('notes-app')
+  await expect(notes).toHaveClass(/focused/)
+
+  await memory.locator('.close').focus()
+
+  await expect(memory).toHaveClass(/focused/)
+  expect((await windowState(memory)).z).toBeGreaterThan(
+    (await windowState(notes)).z
+  )
+})
+
+test('closing a window hands over to the one below', async ({ page }) => {
+  const memory = page.locator('memory-app')
+  const notes = page.locator('notes-app')
+
+  await notes.locator('.close').press('Enter')
+
+  await expect(notes).toHaveCount(0)
+  await expect(memory).toHaveClass(/focused/)
+  await expect(memory).toBeFocused()
+})

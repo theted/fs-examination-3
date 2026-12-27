@@ -96,7 +96,10 @@ export default class AppIcons extends HTMLElement {
     win.setAttribute('y', y)
     document.body.append(win)
 
-    if (isNew) win.fitOnScreen()
+    if (isNew) {
+      win.fitOnScreen()
+      win.focus({ preventScroll: true })
+    }
   }
 
   /**

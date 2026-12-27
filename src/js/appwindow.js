@@ -19,6 +19,13 @@ const windowSheet = stylesheet(windowCss)
 // open windows in stacking order, top-most last
 const stack = []
 
+/** Apply the stacking order; the top-most window is the active one */
+const restack = () =>
+  stack.forEach((win, i) => {
+    win.style.zIndex = 2 + i
+    win.classList.toggle('focused', win === stack.at(-1))
+  })
+
 // open windows per element name, in opening order; their positions are saved
 // together, so closing one window leaves the others' positions alone
 const openByTag = new Map()
@@ -77,7 +84,9 @@ export default class AppWindow extends HTMLElement {
     this.#titleElem = this.shadowRoot.querySelector('.title h3')
     this.#dragHandle = this.shadowRoot.querySelector('.title')
 
-    this.addEventListener('pointerdown', () => this.#focus())
+    this.addEventListener('pointerdown', () => this.#raise())
+    // keyboard focus moving into a window brings it to the front as well
+    this.addEventListener('focusin', () => this.#raise())
     this.shadowRoot
       .querySelector('.close')
       .addEventListener('click', () => this.destroy())
@@ -131,8 +140,15 @@ export default class AppWindow extends HTMLElement {
    * Remove the window, with an animation
    */
   destroy() {
+    if (this.classList.contains('zoomOut')) return
     this.classList.add('zoomOut')
     setTimeout(() => this.remove(), Config.animationDuration)
+
+    // the window below takes over
+    const hadFocus = this.matches(':focus-within')
+    this.#leaveStack()
+    const next = stack.at(-1)
+    if (hadFocus) next?.focus({ preventScroll: true })
   }
 
   /**
@@ -152,15 +168,16 @@ export default class AppWindow extends HTMLElement {
     window.addEventListener('resize', this.#place)
 
     this.classList.add('zoomIn')
-    this.#focus()
+    // focusable by the desktop, so Tab continues inside the window
+    this.tabIndex = -1
+    this.#raise()
     if (!openByTag.has(this.localName)) openByTag.set(this.localName, new Set())
     openByTag.get(this.localName).add(this)
     this.#savePosition()
   }
 
   disconnectedCallback() {
-    const index = stack.indexOf(this)
-    if (index !== -1) stack.splice(index, 1)
+    this.#leaveStack()
     window.removeEventListener('resize', this.#place)
 
     // only this window's entry goes; the app's other windows keep theirs
@@ -205,15 +222,19 @@ export default class AppWindow extends HTMLElement {
    * Raise the window to the top, keeping the order of the others, so windows
    * dragged at the same time all stay above the rest
    */
-  #focus() {
+  #raise() {
+    // a window that is closing stays out of the way
+    if (this.classList.contains('zoomOut')) return
     const index = stack.indexOf(this)
     if (index !== -1) stack.splice(index, 1)
     stack.push(this)
+    restack()
+  }
 
-    stack.forEach((win, i) => {
-      win.style.zIndex = 2 + i
-      win.classList.toggle('focused', win === this)
-    })
+  #leaveStack() {
+    const index = stack.indexOf(this)
+    if (index !== -1) stack.splice(index, 1)
+    restack()
   }
 
   /**
