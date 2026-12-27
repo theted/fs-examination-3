@@ -50,6 +50,7 @@ test('a new note is added to the list and kept after a reload', async ({
   await expect(notes.locator('.title h3')).toHaveText('Shopping')
 
   await page.reload()
+  await notes.locator('button[name="close"]').click()
   await expect(notes.locator('#notes-list .note')).toHaveText([
     'Foo',
     'Bar',
@@ -179,7 +180,6 @@ test('edits survive closing the window, or the page, without saving', async ({
 
   await text.fill('written, then reloaded')
   await page.reload()
-  await openFoo()
   await expect(text).toHaveValue('written, then reloaded')
 
   await text.fill('written, then closed')
@@ -188,6 +188,29 @@ test('edits survive closing the window, or the page, without saving', async ({
   await openApp(page, 'notes')
   await openFoo()
   await expect(text).toHaveValue('written, then closed')
+})
+
+test('the open note is open again after a reload', async ({ page }) => {
+  const notes = page.locator('notes-app')
+  await notes.locator('.note', { hasText: 'Bar' }).click()
+  await notes.locator('input[name="title"]').fill('Bar code')
+  await page.reload()
+  await expect(notes.locator('.title h3')).toHaveText('Bar code')
+
+  // back on the list it stays on the list
+  await notes.locator('button[name="close"]').click()
+  await page.reload()
+  await expect(notes.locator('#notes-list')).toBeVisible()
+
+  // a note that is gone by now, or never was one
+  await openDesktop(page, {
+    'notes-app': [
+      { x: 40, y: 40, view: 'Gone' },
+      { x: 600, y: 40, view: { not: 'a title' } }
+    ],
+    notes: savedNotes
+  })
+  await expect(notes.locator('.title h3')).toHaveText(['Notes', 'Notes'])
 })
 
 test('a note without a title is kept as a draft', async ({ page }) => {

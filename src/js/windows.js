@@ -132,14 +132,15 @@ export const saveWindows = (tag) => {
 
 /** One saved window, without anything that isn't understood */
 const readState = (saved) => {
-  const { x, y, width, height, snap, tucked } = saved ?? {}
+  const { x, y, width, height, snap, tucked, view } = saved ?? {}
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null
   return {
     x,
     y,
     ...(width > 0 && height > 0 && { width, height }),
     ...(zones.includes(snap) && { snap }),
-    ...(tucked === true && { tucked })
+    ...(tucked === true && { tucked }),
+    ...(view && { view }) // the app checks this one
   }
 }
 
@@ -148,7 +149,7 @@ const readState = (saved) => {
  * that a single {x, y} for the whole app.
  * @param {string} tag - window element name, e.g. 'notes-app'
  * @returns {{x: number, y: number, width?: number, height?: number,
- *   snap?: string, tucked?: boolean}[]}
+ *   snap?: string, tucked?: boolean, view?: *}[]}
  */
 export const loadWindows = (tag) => {
   const saved = storage.getJSON(tag)

@@ -112,6 +112,15 @@ export default class NotesApp extends AppWindow {
     super.destroy()
   }
 
+  /** The open note, so it is open again after a reload */
+  get view() {
+    return this.#currentNote
+  }
+
+  set view(title) {
+    if (loadNotes().includes(title)) this.openNote(title)
+  }
+
   /**
    * Show the list of notes
    */
@@ -325,6 +334,7 @@ export default class NotesApp extends AppWindow {
     this.#edited = false
     const saved = saveNote(title, this.#contentInput.value, previous)
     if (saved && previous === null) removeDraft()
+    this._saveView()
     return saved
   }
 
@@ -363,6 +373,7 @@ export default class NotesApp extends AppWindow {
       button.classList.toggle('hidden', !buttons[page].includes(name))
     this.#buttons.empty.textContent = 'Delete for good'
     delete this.#buttons.empty.dataset.sure
+    this._saveView()
   }
 }
 

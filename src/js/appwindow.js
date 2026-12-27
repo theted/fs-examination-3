@@ -185,23 +185,42 @@ export default class AppWindow extends HTMLElement {
 
   /** What is saved about the window; the sizes only if it was changed */
   get state() {
+    const { view } = this
     return {
       x: this.#x,
       y: this.#y,
       ...(this.#width && { width: this.#width, height: this.#height }),
       ...(this.#snap && { snap: this.#snap }),
-      ...(this.#tucked && { tucked: true })
+      ...(this.#tucked && { tucked: true }),
+      ...(view && { view })
     }
   }
 
-  set state({ x, y, width = null, height = null, snap = null, tucked }) {
+  set state({ x, y, width = null, height = null, snap = null, tucked, view }) {
     this.#x = x
     this.#y = y
     this.#width = width
     this.#height = height
     this.#snap = snap
     this.#tucked = Boolean(tucked)
+    if (view) this.view = view
     this.layout()
+  }
+
+  /**
+   * What the window shows, for apps that go on where they were after a
+   * reload. Subclasses return something that can be saved as JSON, call
+   * `_saveView()` when it changes, and check what they get back: it comes
+   * from the browser's storage.
+   */
+  get view() {
+    return null
+  }
+
+  set view(view) {}
+
+  _saveView() {
+    if (this.isConnected) saveWindows(this.localName)
   }
 
   /** @returns {boolean} tucked away behind the ruler */

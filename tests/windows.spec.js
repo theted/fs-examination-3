@@ -350,7 +350,7 @@ test('a window can be tucked away and taken back', async ({ page }) => {
   await notes.locator('.tuck').click()
   await expect(notes).toBeHidden()
   await page.reload()
-  await expect(tabs).toHaveText(['Notes'])
+  await expect(tabs).toHaveText(['Foo'])
   await expect(notes).toBeHidden()
 })
 
