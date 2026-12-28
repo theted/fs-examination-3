@@ -104,6 +104,42 @@ text {
   stroke: none;
 }
 
+/* tangram figures, laid on the lines of the grid */
+.figure {
+  inset: auto;
+  aspect-ratio: 1;
+  stroke: none;
+  filter: drop-shadow(0 1px 1px rgb(3 24 20 / 0.5));
+}
+
+.red {
+  fill: var(--card-red);
+}
+
+.yellow {
+  fill: var(--card-yellow);
+}
+
+.blue {
+  fill: var(--card-blue);
+}
+
+.pink {
+  fill: var(--card-pink);
+}
+
+.orange {
+  fill: var(--card-orange);
+}
+
+.mint {
+  fill: var(--card-mint);
+}
+
+.lilac {
+  fill: var(--card-lilac);
+}
+
 /* how far a window that is being moved reaches, on both rulers */
 .extent {
   position: absolute;

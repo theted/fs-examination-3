@@ -15,6 +15,8 @@ export default template(/* html */ `
       <dd>It waits behind the ruler until you click its tab.</dd>
       <dt>Switch sheets</dt>
       <dd>Hold <kbd>Ctrl</kbd> and press the key below <kbd>Esc</kbd>.</dd>
+      <dt>Measure anything</dt>
+      <dd>Take out the clear ruler, and pull at its ends.</dd>
       <dt>Without a mouse</dt>
       <dd><kbd>Tab</kbd> to the strip, then use the arrow keys.</dd>
     </dl>

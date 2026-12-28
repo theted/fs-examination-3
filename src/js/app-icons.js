@@ -6,19 +6,25 @@
 import dockCss from '../css/components/dock.css?inline'
 import './app-icon.js'
 import Config from './config.js'
+import { isMeasuring, toggleMeasure } from './desk-measure.js'
 import storage from './storage.js'
 import { square } from './desk.js'
 import { addTemplate, addTo, stylesheet, template } from './helpers.js'
 import {
   countWindows,
+  loadOrder,
   loadWindows,
   onWindowsChange,
+  restoreOrder,
   tabbedWindows,
   tabs
 } from './windows.js'
 
 const sheet = stylesheet(dockCss)
 const maxNotches = 6
+const windowApps = Config.availableApps.filter(
+  (app) => !Config.tools.includes(app)
+)
 
 /** Display name of an app, e.g. 'memory' -> 'Memory' */
 const appName = (app) => app[0].toUpperCase() + app.slice(1)
@@ -68,18 +74,23 @@ export default class AppIcons extends HTMLElement {
       )
       const link = list.querySelector(`#link-${app}`)
       link.style.setProperty('--stock', `var(--stock-${app})`)
+      const isTool = Config.tools.includes(app)
+      if (isTool) link.role = 'button'
       link.addEventListener('click', (event) => {
         event.preventDefault()
-        this.createApp(app)
+        if (isTool) toggleMeasure()
+        else this.createApp(app)
       })
     }
 
     onWindowsChange(() => this.#update())
 
     // reopen the windows that were open last time
-    for (const app of Config.availableApps) {
+    const order = loadOrder()
+    for (const app of windowApps) {
       for (const state of loadWindows(`${app}-app`)) this.createApp(app, state)
     }
+    restoreOrder(order)
 
     // show the about window on the very first start
     if (!storage.get('first-start')) {
@@ -90,7 +101,11 @@ export default class AppIcons extends HTMLElement {
     storage.subscribe(({ key, value }) => {
       if (key === 'settings-autoHide')
         this.classList.toggle('auto-hide', isOn(value))
+      if (key === 'measure') this.#update()
     })
+    document.body.addEventListener('put-away', () =>
+      this.shadowRoot.querySelector('#link-measure').focus()
+    )
     document.body.addEventListener('last-window-closed', ({ target }) =>
       this.shadowRoot.querySelector(`#link-${target.app}`)?.focus()
     )
@@ -147,10 +162,13 @@ export default class AppIcons extends HTMLElement {
    */
   #update() {
     for (const app of Config.availableApps) {
-      const open = countWindows(`${app}-app`)
+      const isTool = Config.tools.includes(app)
+      const open = isTool ? Number(isMeasuring()) : countWindows(`${app}-app`)
       const link = this.shadowRoot.querySelector(`#link-${app}`)
       link.toggleAttribute('data-open', open > 0)
-      link.title = open ? `${appName(app)}: ${open} open` : appName(app)
+      link.title =
+        open && !isTool ? `${appName(app)}: ${open} open` : appName(app)
+      if (isTool) link.ariaPressed = open > 0
       const notches = link.querySelector('.notches')
       notches.replaceChildren(
         ...Array.from({ length: Math.min(open, maxNotches) }, () =>

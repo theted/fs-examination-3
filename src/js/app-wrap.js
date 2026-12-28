@@ -4,6 +4,7 @@
  */
 import './app-icons.js'
 import './desk-mat.js'
+import './desk-measure.js'
 import './window-switcher.js'
 import { applyBackground } from './background.js'
 import { setDeskSizes } from './desk.js'
@@ -21,6 +22,7 @@ export default class AppWrap extends HTMLElement {
       template(/* html */ `
         <desk-mat></desk-mat>
         <app-icons></app-icons>
+        <desk-measure></desk-measure>
         <window-switcher></window-switcher>
       `).content
     )

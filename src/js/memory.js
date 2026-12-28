@@ -44,12 +44,27 @@ const shuffle = (array) => {
   return array
 }
 
+/** Two cards of each picture, shuffled */
+const deal = (pairs) => {
+  const images = Array.from({ length: pairs }, (_, i) => i + 1)
+  return shuffle([...images, ...images])
+}
+
+/** Whether a saved value can be a deal: pictures 1 to n, two of each */
+const isDeal = (tiles) => {
+  if (!Array.isArray(tiles)) return false
+  const pairs = tiles.length / 2
+  if (!Number.isInteger(pairs) || pairs < 1 || pairs > maxPairs) return false
+  return Array.from({ length: pairs }, (_, i) => i + 1).every(
+    (image) => tiles.filter((tile) => tile === image).length === 2
+  )
+}
+
 export default class MemoryApp extends AppWindow {
   #game = 0 // increases with every new game, so old timers can tell
   #pairs = maxPairs // pairs in a game
-  #remaining = 0 // pairs left to find
+  #found = [] // the pictures of the pairs that are found
   #attempts = 0
-  #fails = 0
   #turned = [] // tiles turned in the current guess
   #locked = false // while a wrong pair is showing
   #tilesElem
@@ -95,16 +110,53 @@ export default class MemoryApp extends AppWindow {
 
   /**
    * Start (or restart) the game
+   * @param {number[]} [tiles] - the pictures in their places
    */
-  start() {
+  start(tiles = deal(this.#pairs)) {
     this.#game++
-    this.#remaining = this.#pairs
+    this.#found = []
     this.#attempts = 0
-    this.#fails = 0
     this.#turned = []
     this.#locked = false
-    this.#createTiles()
+    this.#createTiles(tiles)
     this.#updateScore()
+    this._saveView()
+  }
+
+  /** The game so far, to go on with it after a reload */
+  get view() {
+    if (this.#attempts === 0 || this.#remaining === 0) return null
+    const images = [...this.#tilesElem.querySelectorAll('img')]
+    return {
+      tiles: images.map(({ dataset }) => Number(dataset.image)),
+      found: this.#found,
+      attempts: this.#attempts
+    }
+  }
+
+  set view({ tiles, found, attempts }) {
+    if (!isDeal(tiles) || !Array.isArray(found)) return
+    const pairs = tiles.length / 2
+    const images = [...new Set(found)].filter((n) => tiles.includes(n))
+    if (images.length === pairs) return
+    if (!Number.isInteger(attempts) || attempts < images.length) return
+
+    this.#pairs = pairs
+    this.start(tiles)
+    this.#found = images
+    this.#attempts = attempts
+    for (const tile of this.#tilesElem.children) {
+      if (!images.includes(Number(tile.dataset.image))) continue
+      tile.src = `${imgPath}${tile.dataset.image}.png`
+      tile.classList.add('face-up', 'matched', 'cleared')
+      tile.tabIndex = -1
+      this.#describe(tile)
+    }
+    this.#updateScore()
+  }
+
+  get #remaining() {
+    return this.#pairs - this.#found.length
   }
 
   /**
@@ -128,9 +180,9 @@ export default class MemoryApp extends AppWindow {
     this.start()
   }
 
-  #createTiles() {
-    const images = Array.from({ length: this.#pairs }, (_, i) => i + 1)
-    const tiles = shuffle([...images, ...images]).map((image) => {
+  /** @param {number[]} images */
+  #createTiles(images) {
+    const tiles = images.map((image) => {
       const tile = document.createElement('img')
       tile.src = hiddenTile
       tile.dataset.image = image
@@ -203,6 +255,7 @@ export default class MemoryApp extends AppWindow {
     if (pair[0].dataset.image === pair[1].dataset.image) this.#match(pair)
     else this.#miss(pair)
     this.#updateScore()
+    this._saveView()
   }
 
   #match(pair) {
@@ -212,7 +265,7 @@ export default class MemoryApp extends AppWindow {
       this.#describe(tile)
     }
 
-    this.#remaining--
+    this.#found.push(Number(pair[0].dataset.image))
     this.#later(() => {
       for (const tile of pair) {
         tile.classList.replace('success', 'cleared')
@@ -224,8 +277,6 @@ export default class MemoryApp extends AppWindow {
   }
 
   #miss(pair) {
-    this.#fails++
-
     // show the wrong pair for a moment before turning it back
     this.#locked = true
     pair.forEach((tile) => tile.classList.add('failure'))
@@ -251,9 +302,9 @@ export default class MemoryApp extends AppWindow {
   }
 
   #updateScore() {
-    const matches = this.#attempts - this.#fails
+    const matches = this.#found.length
     this.#scoreElem.textContent = this.#remaining
-    this.#failsElem.textContent = this.#fails
+    this.#failsElem.textContent = this.#attempts - matches
     this.#accuracyElem.textContent = this.#attempts
       ? `${Math.round((matches / this.#attempts) * 100)} %`
       : '–'

@@ -35,6 +35,28 @@ const maxSwing = 2.2 // degrees a held sheet swings when it is dragged
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max))
 
 /**
+ * Where an arrow key takes a snapped window: to the zone next to it, or loose
+ * (null) when it points away from the edge. Other keys leave it be.
+ */
+const zoneSteps = {
+  fill: { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: null },
+  left: {
+    ArrowUp: 'top-left',
+    ArrowDown: 'bottom-left',
+    ArrowRight: null
+  },
+  right: {
+    ArrowUp: 'top-right',
+    ArrowDown: 'bottom-right',
+    ArrowLeft: null
+  },
+  'top-left': { ArrowRight: 'top-right', ArrowDown: 'left' },
+  'top-right': { ArrowLeft: 'top-left', ArrowDown: 'right' },
+  'bottom-left': { ArrowRight: 'bottom-right', ArrowUp: 'left' },
+  'bottom-right': { ArrowLeft: 'bottom-left', ArrowUp: 'right' }
+}
+
+/**
  * Bring a number into a range by starting over from the beginning, so a row
  * of offset windows continues at the other side instead of piling up
  */
@@ -163,23 +185,42 @@ export default class AppWindow extends HTMLElement {
 
   /** What is saved about the window; the sizes only if it was changed */
   get state() {
+    const { view } = this
     return {
       x: this.#x,
       y: this.#y,
       ...(this.#width && { width: this.#width, height: this.#height }),
       ...(this.#snap && { snap: this.#snap }),
-      ...(this.#tucked && { tucked: true })
+      ...(this.#tucked && { tucked: true }),
+      ...(view && { view })
     }
   }
 
-  set state({ x, y, width = null, height = null, snap = null, tucked }) {
+  set state({ x, y, width = null, height = null, snap = null, tucked, view }) {
     this.#x = x
     this.#y = y
     this.#width = width
     this.#height = height
     this.#snap = snap
     this.#tucked = Boolean(tucked)
+    if (view) this.view = view
     this.layout()
+  }
+
+  /**
+   * What the window shows, for apps that go on where they were after a
+   * reload. Subclasses return something that can be saved as JSON, call
+   * `_saveView()` when it changes, and check what they get back: it comes
+   * from the browser's storage.
+   */
+  get view() {
+    return null
+  }
+
+  set view(view) {}
+
+  _saveView() {
+    if (this.isConnected) saveWindows(this.localName)
   }
 
   /** @returns {boolean} tucked away behind the ruler */
@@ -568,7 +609,11 @@ export default class AppWindow extends HTMLElement {
         return
       }
 
-      if (this.#snap) return this.snapTo(null)
+      if (this.#snap) {
+        const zone = zoneSteps[this.#snap][event.key]
+        if (zone !== undefined) this.snapTo(zone)
+        return
+      }
       const area = workArea()
       if (byX < 0 && x <= area.x) return this.snapTo('left')
       if (byX > 0 && x + width >= area.x + area.width)

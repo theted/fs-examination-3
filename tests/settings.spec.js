@@ -1,5 +1,5 @@
 import { test } from '@playwright/test'
-import { expect, openDesktop } from './helpers.js'
+import { expect, openDesktop, windowState } from './helpers.js'
 
 test.beforeEach(async ({ page }) => {
   await openDesktop(page, { 'settings-app': { x: 40, y: 40 } })
@@ -84,4 +84,21 @@ test('auto-hide is remembered and the dock shows on hover', async ({
   const { width, height } = page.viewportSize()
   await page.mouse.move(width / 2, height - 4)
   await expect(dock).toHaveCSS('opacity', '1')
+})
+
+test('windows take the room of a dock that hides, right away', async ({
+  page
+}) => {
+  await openDesktop(page, {
+    'settings-app': [{ x: 40, y: 40, snap: 'left' }]
+  })
+  const settings = page.locator('settings-app')
+  await settings.locator('#tabs [role="tab"]', { hasText: 'Options' }).click()
+  const autoHide = settings.locator('input[name="autoHide"]')
+  const { height } = await windowState(settings)
+
+  await autoHide.check()
+  expect((await windowState(settings)).height).toBeGreaterThan(height)
+  await autoHide.uncheck()
+  expect((await windowState(settings)).height).toBe(height)
 })

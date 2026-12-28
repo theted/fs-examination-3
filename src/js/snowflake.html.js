@@ -17,7 +17,7 @@ export default template(/* html */ `
     <button class="button" name="undo" type="button">Undo cut</button>
     <button class="button" name="new" type="button">New paper</button>
     <button class="button" name="leave" type="button">Leave on the mat</button>
-    <button class="button" name="take-down" type="button">Clear the mat</button>
+    <button class="button" name="take-down" type="button">Clear snowflakes</button>
     <button class="button" name="save" type="button">Save as SVG</button>
   </div>
   <p class="status" role="status"></p>

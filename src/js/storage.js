@@ -112,4 +112,9 @@ const storage = {
   }
 }
 
+// a change made in another tab of the browser
+window.addEventListener('storage', ({ key, newValue }) => {
+  if (key) storage.announce(key, newValue)
+})
+
 export default storage

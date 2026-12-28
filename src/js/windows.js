@@ -15,6 +15,8 @@ export const zones = [
   'bottom-right'
 ]
 
+const orderKey = 'windows-order'
+
 const opened = [] // in opening order
 const stack = [] // in stacking order, top-most last
 const listeners = new Set()
@@ -66,12 +68,22 @@ const drop = (list, win) => {
   if (index !== -1) list.splice(index, 1)
 }
 
+/** What a saved order calls a window: its app, and which one of that app */
+const place = (win) => {
+  const { localName } = win
+  const siblings = opened.filter((other) => other.localName === localName)
+  return `${localName} ${siblings.indexOf(win)}`
+}
+
+const saveOrder = () => storage.setJSON(orderKey, stack.map(place))
+
 /** Put a window on top, keeping the order of the others */
 export const raiseWindow = (win) => {
   if (stack.at(-1) === win || !opened.includes(win)) return
   drop(stack, win)
   stack.push(win)
   windowsChanged()
+  saveOrder()
 }
 
 export const addWindow = (win) => {
@@ -79,6 +91,7 @@ export const addWindow = (win) => {
   opened.push(win)
   stack.push(win)
   windowsChanged()
+  saveOrder()
 }
 
 export const removeWindow = (win) => {
@@ -86,6 +99,23 @@ export const removeWindow = (win) => {
   drop(opened, win)
   drop(stack, win)
   windowsChanged()
+  saveOrder()
+}
+
+/** @returns {string[]} the order the windows lay in, see restoreOrder() */
+export const loadOrder = () => storage.getList(orderKey) ?? []
+
+/**
+ * Stack the windows as they were last time. Call it once all of them are
+ * open again; windows the order doesn't mention stay at the bottom.
+ * @param {string[]} order - from loadOrder(), read before opening any window
+ */
+export const restoreOrder = (order) => {
+  const rank = new Map(stack.map((win) => [win, order.indexOf(place(win))]))
+  if (![...rank.values()].some((index) => index >= 0)) return
+  stack.sort((a, b) => rank.get(a) - rank.get(b))
+  windowsChanged()
+  saveOrder()
 }
 
 /**
@@ -102,14 +132,15 @@ export const saveWindows = (tag) => {
 
 /** One saved window, without anything that isn't understood */
 const readState = (saved) => {
-  const { x, y, width, height, snap, tucked } = saved ?? {}
+  const { x, y, width, height, snap, tucked, view } = saved ?? {}
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null
   return {
     x,
     y,
     ...(width > 0 && height > 0 && { width, height }),
     ...(zones.includes(snap) && { snap }),
-    ...(tucked === true && { tucked })
+    ...(tucked === true && { tucked }),
+    ...(view && { view }) // the app checks this one
   }
 }
 
@@ -118,7 +149,7 @@ const readState = (saved) => {
  * that a single {x, y} for the whole app.
  * @param {string} tag - window element name, e.g. 'notes-app'
  * @returns {{x: number, y: number, width?: number, height?: number,
- *   snap?: string, tucked?: boolean}[]}
+ *   snap?: string, tucked?: boolean, view?: *}[]}
  */
 export const loadWindows = (tag) => {
   const saved = storage.getJSON(tag)
@@ -128,3 +159,7 @@ export const loadWindows = (tag) => {
 
 compact.addEventListener('change', windowsChanged)
 window.addEventListener('resize', windowsChanged)
+// a dock that hides leaves more room for the windows
+storage.subscribe(({ key }) => {
+  if (key === 'settings-autoHide') windowsChanged()
+})

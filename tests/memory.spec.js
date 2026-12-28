@@ -190,3 +190,49 @@ test('arrow keys go from tile to tile', async ({ page }) => {
   await page.keyboard.press('ArrowUp') // no row above: stays
   await expect(tiles.nth(1)).toBeFocused()
 })
+
+test('a game goes on after a reload', async ({ page }) => {
+  const errors = trackErrors(page)
+  const tiles = page.locator('memory-app .tiles img')
+  const before = await pairs(page)
+  const [[a, b], [c], [d]] = before
+  for (const i of [a, b, c, d]) await tiles.nth(i).click()
+  await expect(page.locator('memory-app #fails')).toHaveText('1')
+
+  await page.reload()
+
+  expect(await pairs(page)).toEqual(before)
+  await expect(tiles.nth(a)).toHaveClass(/matched/)
+  await expect(tiles.nth(c)).toHaveAttribute('src', /\/0\.png$/)
+  await expect(page.locator('memory-app #score')).toHaveText('7')
+  await expect(page.locator('memory-app #fails')).toHaveText('1')
+
+  // the rest of the pairs finish it
+  for (const pair of before.slice(1))
+    for (const i of pair) await tiles.nth(i).click()
+  await expect(page.locator('memory-app .tiles p')).toHaveText(
+    '8 pairs in 9 guesses'
+  )
+  await page.reload()
+  await expect(page.locator('memory-app #score')).toHaveText('8')
+  expect(errors).toEqual([])
+})
+
+test('a saved game that makes no sense is dealt again', async ({ page }) => {
+  const errors = trackErrors(page)
+  const views = [
+    'nonsense',
+    { tiles: [1, 1, 2], found: [], attempts: 1 },
+    { tiles: [1, 1, 9, 9], found: [], attempts: 1 },
+    { tiles: [1, 2, 1, 2], found: [1, 2], attempts: 2 },
+    { tiles: [1, 2, 1, 2], found: [1], attempts: '<b>' }
+  ]
+  await openDesktop(page, {
+    'memory-app': views.map((view, i) => ({ x: 40 * i, y: 40 * i, view }))
+  })
+  await expect(page.locator('memory-app')).toHaveCount(views.length)
+  await expect(page.locator('memory-app .tiles img')).toHaveCount(
+    views.length * 16
+  )
+  expect(errors).toEqual([])
+})
